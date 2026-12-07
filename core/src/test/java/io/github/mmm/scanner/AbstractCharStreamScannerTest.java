@@ -2,13 +2,18 @@
  * http://www.apache.org/licenses/LICENSE-2.0 */
 package io.github.mmm.scanner;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Properties;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import io.github.mmm.base.exception.ObjectNotFoundException;
 import io.github.mmm.base.filter.CharFilter;
+import io.github.mmm.base.filter.ListCharFilter;
 import io.github.mmm.base.number.NumberType;
 import io.github.mmm.scanner.number.CharScannerNumberParserLang;
 import io.github.mmm.scanner.number.CharScannerRadixMode;
@@ -19,8 +24,7 @@ import io.github.mmm.scanner.number.CharScannerRadixMode;
 @SuppressWarnings("all")
 public abstract class AbstractCharStreamScannerTest extends Assertions {
 
-  protected static final SimpleTextFormatMessageHandler HANDLER = SimpleTextFormatMessageHandler
-      .ofThrowErrorsNoLogging();
+  protected static final SimpleTextFormatMessageHandler HANDLER = SimpleTextFormatMessageHandler.ofThrowErrorsNoLogging();
 
   protected CharStreamScanner scanner(String string) {
 
@@ -250,8 +254,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with quote and backslash as escape
-   * char.
+   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with quote and backslash as escape char.
    */
   @Test
   void testReadUntilWithSyntaxBackslashEscaped() {
@@ -281,8 +284,34 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all quote settings to single
-   * quote.
+   * Tests {@link CharSequenceScanner#readUntil(CharFilter, boolean, CharScannerSyntax)} with parenthesis and square brackets.
+   */
+  @Test
+  void testReadUntilCharFilterWithSyntax() {
+
+    // arrange
+    CharFilter filter = new ListCharFilter(",)");
+    String string = "DECIMAL(10,2),";
+    CharScannerSyntaxBean syntax = new CharScannerSyntaxBean();
+    syntax.setQuoteStart('(');
+    syntax.setQuoteEnd(')');
+    syntax.setQuoteInclude(true);
+    syntax.setAltQuoteStart('[');
+    syntax.setAltQuoteEnd(']');
+    // act
+    CharStreamScanner scanner = scanner(string);
+    // assert
+    String result = scanner.readUntil(filter, false, syntax);
+    assertThat(result).isEqualTo("DECIMAL(10,2)");
+    assertThat(scanner.expect(",", false)).isTrue();
+    assertThat(scanner.hasNext()).isFalse();
+    assertThat(scanner.getPosition()).isEqualTo(string.length());
+    assertThat(scanner.getColumn()).isEqualTo(string.length() + 1);
+    assertThat(scanner.getLine()).isEqualTo(1);
+  }
+
+  /**
+   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all quote settings to single quote.
    */
   @Test
   void testReadUntilWithSyntaxSingleQuotes() {
@@ -297,8 +326,8 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all quote settings to single
-   * quote and {@link CharScannerSyntax#isQuoteEscapeLazy() lazy quote}.
+   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all quote settings to single quote and
+   * {@link CharScannerSyntax#isQuoteEscapeLazy() lazy quote}.
    */
   @Test
   void testReadUntilWithSyntaxSingleQuotesLazy() {
@@ -314,8 +343,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all alt-quote settings to double
-   * quote.
+   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all alt-quote settings to double quote.
    */
   @Test
   void testReadUntilWithSyntaxAltDobuleQuotes() {
@@ -333,8 +361,8 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all alt-quote settings to double
-   * quote and {@link CharScannerSyntax#isAltQuoteEscapeLazy() lazy alt-quote}.
+   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with all alt-quote settings to double quote and
+   * {@link CharScannerSyntax#isAltQuoteEscapeLazy() lazy alt-quote}.
    */
   @Test
   void testReadUntilWithSyntaxAltDobuleQuotesLazy() {
@@ -369,8 +397,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Test of {@link CharStreamScanner#readUntil(CharFilter, boolean)} reading until EOT if no stop char was hit but
-   * {@code acceptEnd} was {@code true}.
+   * Test of {@link CharStreamScanner#readUntil(CharFilter, boolean)} reading until EOT if no stop char was hit but {@code acceptEnd} was {@code true}.
    */
   @Test
   void testReadUntilWithCharFilterEot() {
@@ -386,8 +413,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Test of {@link CharStreamScanner#readUntil(CharFilter, boolean)} returning {@code null} if no stop char was hit but
-   * {@code acceptEnd} was {@code false}.
+   * Test of {@link CharStreamScanner#readUntil(CharFilter, boolean)} returning {@code null} if no stop char was hit but {@code acceptEnd} was {@code false}.
    */
   @Test
   void testReadUntilWithCharFilterNoEot() {
@@ -403,8 +429,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Test of {@link CharStreamScanner#readUntil(CharFilter, boolean, String, boolean ignoreCase, boolean)} with buffer
-   * limit overflow.
+   * Test of {@link CharStreamScanner#readUntil(CharFilter, boolean, String, boolean ignoreCase, boolean)} with buffer limit overflow.
    */
   @Test
   void testReadUntilWithCharFilterAndStopString() {
@@ -494,8 +519,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
     // act
     double expected = Double.parseDouble(number);
     CharStreamScanner scanner = scanner(number, 9);
-    CharScannerNumberParserLang numberParser = new CharScannerNumberParserLang(CharScannerRadixMode.NO_OCTAL,
-        NumberType.DOUBLE, "_");
+    CharScannerNumberParserLang numberParser = new CharScannerNumberParserLang(CharScannerRadixMode.NO_OCTAL, NumberType.DOUBLE, "_");
     scanner.readNumber(numberParser);
     Double result = numberParser.asDouble();
 
@@ -593,8 +617,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   /**
-   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with a {@link CharScannerSyntax}
-   * using all features in combination.
+   * Tests {@link CharSequenceScanner#readUntil(char, boolean, CharScannerSyntax)} with a {@link CharScannerSyntax} using all features in combination.
    */
   @Test
   void testReadUntilWithSyntaxFull() {
@@ -1129,5 +1152,21 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
     assertThat(scanner.next()).isEqualTo(x.codePointAt(0));
     assertThat(scanner.next()).isEqualTo(note1_8.codePointAt(0));
     assertThat(scanner.hasNext()).isFalse();
+  }
+
+  @Test
+  void testContext() {
+
+    CharStreamScanner scanner = scanner("");
+    assertThat(scanner.hasContext()).isFalse();
+    assertThrows(ObjectNotFoundException.class, () -> scanner.getContext());
+    Properties context = new Properties();
+    context.setProperty("key", "value");
+    Properties actualContext = scanner.getContext(() -> context);
+    assertThat(actualContext).isSameAs(context);
+    actualContext = scanner.getContext();
+    assertThat(actualContext).isSameAs(context);
+    actualContext = scanner.getContext(Properties::new);
+    assertThat(actualContext).isSameAs(context);
   }
 }

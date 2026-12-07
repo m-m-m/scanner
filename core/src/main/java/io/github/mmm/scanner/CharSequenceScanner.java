@@ -64,10 +64,10 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
   /// The constructor.
   ///
   /// @param characters is an array containing the characters to scan.
-  /// @param offset is the index of the first char to scan in `characters` (typically `0` to start at the
-  ///        beginning of the array).
-  /// @param length is the [number of characters][#getLength()] to scan from `characters` starting at
-  ///        `offset` (typically `characters.length - offset`).
+  /// @param offset is the index of the first char to scan in `characters` (typically `0` to start at the beginning of
+  ///        the array).
+  /// @param length is the [number of characters][#getLength()] to scan from `characters` starting at `offset` (typically
+  ///        `characters.length - offset`).
   /// @param messageHandler the [TextFormatMessageHandler].
   /// @param line the initial [line][#getLine()].
   /// @param column the initial [column][#getColumn()].
@@ -121,14 +121,13 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
     return this.buffer.substring(this.initialOffset + start, this.initialOffset + end);
   }
 
-  /// This method gets the [original string][#getOriginalString()] where the [substring][#substring(int, int)]
-  /// specified by `start` and `end` is replaced by `substitute`.
+  /// This method gets the [original string][#getOriginalString()] where the [substring][#substring(int, int)] specified
+  /// by `start` and `end` is replaced by `substitute`.
   ///
   /// @param substitute is the string used as replacement.
   /// @param start is the inclusive start index of the substring to replace.
   /// @param end is the exclusive end index of the substring to replace.
-  /// @return the [original string][#getOriginalString()] with the specified substring replaced by
-  ///         `substitute`.
+  /// @return the [original string][#getOriginalString()] with the specified substring replaced by `substitute`.
   public String getReplaced(String substitute, int start, int end) {
 
     StringBuilder builder = builder(null);
@@ -138,8 +137,7 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
     return builder.toString();
   }
 
-  /// This method appends the [substring][#substring(int, int)] specified by `start` and `end` to the
-  /// given `buffer`.
+  /// This method appends the [substring][#substring(int, int)] specified by `start` and `end` to the given `buffer`.
   /// This avoids the overhead of creating a new string and copying the char array.
   ///
   /// @param appendable is the buffer where to append the substring to.
@@ -150,8 +148,8 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
     appendable.append(this.buffer, this.initialOffset + start, end - start);
   }
 
-  /// This method gets the current position in the stream to scan. It will initially be `0`. In other words this
-  /// method returns the number of characters that have already been [consumed][#next()].
+  /// This method gets the current position in the stream to scan. It will initially be `0`. In other words this method
+  /// returns the number of characters that have already been [consumed][#next()].
   ///
   /// @return the current index position.
   public int getCurrentIndex() {
@@ -161,8 +159,8 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
 
   /// This method sets the [current index][#getCurrentIndex()].
   ///
-  /// @param index is the next index position to set. The value has to be greater or equal to `0` and less or equal
-  ///        to [#getLength()] .
+  /// @param index is the next index position to set. The value has to be greater or equal to `0` and less or equal to
+  ///        [#getLength()] .
   public void setCurrentIndex(int index) {
 
     // yes, index == getLength() is allowed - that is the state when the end is reached and
@@ -211,15 +209,15 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
     return EOS;
   }
 
-  /// This method peeks the number of [next characters][#peek()] given by `count` and returns them as string.
-  /// If there are less characters [available][#hasNext()] the returned string will be shorter than `count`
-  /// and only contain the available characters. Unlike [#read(int)] this method does NOT consume the characters
-  /// and will therefore NOT change the state of this scanner.
+  /// This method peeks the number of [next characters][#peek()] given by `count` and returns them as string. If there
+  /// are less characters [available][#hasNext()] the returned string will be shorter than `count` and only contain the
+  /// available characters. Unlike [#read(int)] this method does NOT consume the characters and will therefore NOT change
+  /// the state of this scanner.
   ///
-  /// @param count is the number of characters to peek. You may use [Integer#MAX_VALUE] to peek until the end of
-  ///        text (EOT) if the data-size is suitable.
-  /// @return a string with the given number of characters or all available characters if less than `count`. Will
-  ///         be the empty string if no character is [available][#hasNext()] at all.
+  /// @param count is the number of characters to peek. You may use [Integer#MAX_VALUE] to peek until the end of text
+  ///        (EOT) if the data-size is suitable.
+  /// @return a string with the given number of characters or all available characters if less than `count`. Will be the
+  ///         empty string if no character is [available][#hasNext()] at all.
   @Override
   public String peekString(int count) {
 
@@ -335,8 +333,8 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
     return tail;
   }
 
-  /// This method gets the tail of this scanner limited (truncated) to the given `maximum` number of characters
-  /// without changing the state.
+  /// This method gets the tail of this scanner limited (truncated) to the given `maximum` number of characters without
+  /// changing the state.
   ///
   /// @param maximum is the maximum number of characters to return from the [tail][#getTail()].
   /// @return the tail of this scanner.
@@ -366,11 +364,14 @@ public class CharSequenceScanner extends AbstractCharStreamScanner {
 
     int start = this.offset;
     int len = skipWhile(filter, max);
+    String result;
     if (len == 0) {
-      return "";
+      result = "";
     } else {
-      return this.buffer.substring(start, start + len);
+      result = this.buffer.substring(start, start + len);
     }
+    requireMin(len, min, filter, filter);
+    return result;
   }
 
   /// This method gets the original string to parse.

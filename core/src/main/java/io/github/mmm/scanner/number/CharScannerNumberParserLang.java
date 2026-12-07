@@ -1,12 +1,15 @@
 package io.github.mmm.scanner.number;
 
 import java.util.Locale;
+import java.util.Objects;
 
 import io.github.mmm.base.number.NumberType;
 
-/// [CharScannerNumberParser] to parse java.lang [Number] values such as [Long], [Integer],
-/// [Double] or [Float].
-public class CharScannerNumberParserLang extends CharScannerNumberParserBase {
+/// [CharScannerNumberParser] to parse java.lang [Number] values such as [Long], [Integer], [Double] or [Float].
+///
+/// @param <N> type of [Number].
+/// @since 1.0,0
+public class CharScannerNumberParserLang<N extends Number> extends CharScannerNumberParserBase {
 
   private static final int EXPONENT_BIAS = 0x3FF; // 1024
 
@@ -52,12 +55,11 @@ public class CharScannerNumberParserLang extends CharScannerNumberParserBase {
   1.0e300, 1.0e301, 1.0e302, 1.0e303, 1.0e304, 1.0e305, 1.0e306, 1.0e307, 1.0e308 //
   };
 
-  private static final long[] POWER_10_L = { 1L, 10L, 100L, 1_000L, 10_000L, 100_000L, 1_000_000L, 10_000_000L,
-  100_000_000L, 1_000_000_000L, 10_000_000_000L, 100_000_000_000L, 1_000_000_000_000L, 10_000_000_000_000L,
-  100_000_000_000_000L, 1_000_000_000_000_000L, 10_000_000_000_000_000L, 100_000_000_000_000_000L,
+  private static final long[] POWER_10_L = { 1L, 10L, 100L, 1_000L, 10_000L, 100_000L, 1_000_000L, 10_000_000L, 100_000_000L, 1_000_000_000L, 10_000_000_000L,
+  100_000_000_000L, 1_000_000_000_000L, 10_000_000_000_000L, 100_000_000_000_000L, 1_000_000_000_000_000L, 10_000_000_000_000_000L, 100_000_000_000_000_000L,
   1_000_000_000_000_000_000L };
 
-  private final NumberType<?> numberType;
+  private final NumberType<N> numberType;
 
   private long min;
 
@@ -79,7 +81,7 @@ public class CharScannerNumberParserLang extends CharScannerNumberParserBase {
   ///
   /// @param radixMode the [CharScannerRadixHandler] for [#radix(int, char)].
   /// @param numberType the [NumberType].
-  public CharScannerNumberParserLang(CharScannerRadixHandler radixMode, NumberType<?> numberType) {
+  public CharScannerNumberParserLang(CharScannerRadixHandler radixMode, NumberType<N> numberType) {
 
     this(radixMode, numberType, "", nonDecimalMax(numberType));
   }
@@ -89,7 +91,7 @@ public class CharScannerNumberParserLang extends CharScannerNumberParserBase {
   /// @param radixMode the [CharScannerRadixHandler] for [#radix(int, char)].
   /// @param numberType the [NumberType].
   /// @param delimiters the accepted [delimiter][#special(int)] characters.
-  public CharScannerNumberParserLang(CharScannerRadixHandler radixMode, NumberType<?> numberType, String delimiters) {
+  public CharScannerNumberParserLang(CharScannerRadixHandler radixMode, NumberType<N> numberType, String delimiters) {
 
     this(radixMode, numberType, delimiters, nonDecimalMax(numberType));
   }
@@ -100,8 +102,7 @@ public class CharScannerNumberParserLang extends CharScannerNumberParserBase {
   /// @param numberType the [NumberType].
   /// @param delimiters the accepted [delimiter][#special(int)] characters.
   /// @param maxNonDecimal the maximum allowed number (e.g. [Integer#MAX_VALUE] to parse an [Integer] value).
-  public CharScannerNumberParserLang(CharScannerRadixHandler radixMode, NumberType<?> numberType, String delimiters,
-      long maxNonDecimal) {
+  public CharScannerNumberParserLang(CharScannerRadixHandler radixMode, NumberType<N> numberType, String delimiters, long maxNonDecimal) {
 
     super(radixMode, specials(delimiters, (numberType == null) || (numberType.isImpreciseDecimal())));
     this.numberType = numberType;
@@ -423,8 +424,7 @@ public class CharScannerNumberParserLang extends CharScannerNumberParserBase {
     return errorMessage.toString();
   }
 
-  /// @return the parsed value as [Double].
-  /// @throws NumberFormatException if parsing failed.
+  @Override
   public Double asDouble() {
 
     assert (this.numberType == NumberType.DOUBLE) || (this.numberType == null);
@@ -572,6 +572,26 @@ public class CharScannerNumberParserLang extends CharScannerNumberParserBase {
     } else {
       return Double.POSITIVE_INFINITY;
     }
+  }
+
+  /// @return the parsed [Number] according to the [NumberType] provided at construction time.
+  public N asNumber() {
+
+    Objects.requireNonNull(this.numberType);
+    Class<N> type = this.numberType.getType();
+    Number result;
+    if (type == Long.class) {
+      result = asLong();
+    } else if (type == Integer.class) {
+      result = asInteger();
+    } else if (type == Double.class) {
+      result = asDouble();
+    } else if (this.numberType.isDecimal()) {
+      result = this.numberType.valueOf(asDouble());
+    } else {
+      result = this.numberType.valueOf(asLong());
+    }
+    return type.cast(result);
   }
 
   @Override

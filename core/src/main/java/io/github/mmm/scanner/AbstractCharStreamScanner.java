@@ -7,9 +7,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.mmm.base.context.AbstractAttributeContext;
+import io.github.mmm.base.exception.ObjectMismatchException;
 import io.github.mmm.base.filter.CharFilter;
 import io.github.mmm.base.number.NumberType;
 import io.github.mmm.base.text.CaseHelper;
+import io.github.mmm.base.text.CharacterHelper;
 import io.github.mmm.base.text.TextFormatMessage;
 import io.github.mmm.base.text.TextFormatMessageHandler;
 import io.github.mmm.base.text.TextFormatMessageType;
@@ -22,7 +25,7 @@ import io.github.mmm.scanner.number.CharScannerRadixMode;
 /// Abstract implementation of [CharStreamScanner].
 ///
 /// @since 1.0.0
-public abstract class AbstractCharStreamScanner implements CharStreamScanner {
+public abstract class AbstractCharStreamScanner extends AbstractAttributeContext implements CharStreamScanner {
 
   static final Logger LOG = LoggerFactory.getLogger(AbstractCharStreamScanner.class);
 
@@ -36,8 +39,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
   /// The start position in the [#buffer] from where reading operations consumer data from.
   protected int offset;
 
-  /// The limit in the [#buffer]. If the offset has reached this position no further reading (not even the current
-  /// [#offset]) from the [#buffer] is allowed.
+  /// The limit in the [#buffer]. If the offset has reached this position no further reading (not even the current [#offset]) from the [#buffer] is allowed.
   protected int limit;
 
   /// @see #getLine()
@@ -48,6 +50,8 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
 
   /// A [StringBuilder] instance that can be shared and reused. May initially be `null`.
   private StringBuilder sb;
+
+  private Recorder recorder;
 
   /// The constructor.
   ///
@@ -77,6 +81,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     this.limit = 0;
     this.line = line;
     this.column = column;
+    this.recorder = null;
   }
 
   @Override
@@ -110,14 +115,14 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     this.limit = 0;
     this.line = 1;
     this.column = 1;
+    this.recorder = null;
     if (this.sb != null) {
       this.sb.setLength(0);
     }
   }
 
   /// @param builder a local [StringBuilder] variable to be allocated lazily.
-  /// @return the given [StringBuilder] if not `null` or otherwise a reused [StringBuilder] instance
-  ///         that has been reset.
+  /// @return the given [StringBuilder] if not `null` or otherwise a reused [StringBuilder] instance that has been reset.
   protected StringBuilder builder(StringBuilder builder) {
 
     if (builder != null) {
@@ -132,10 +137,8 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
 
   /// @param builder a local [StringBuilder] variable to be allocated lazily.
   /// @param start the start index in the underlying buffer to append.
-  /// @param end the limit index in the underlying buffer pointing to the next position after the last character to
-  ///        append.
-  /// @return the given [StringBuilder] if not `null` or otherwise a reused [StringBuilder] instance
-  ///         that has been reset.
+  /// @param end the limit index in the underlying buffer pointing to the next position after the last character to append.
+  /// @return the given [StringBuilder] if not `null` or otherwise a reused [StringBuilder] instance that has been reset.
   protected StringBuilder append(StringBuilder builder, int start, int end) {
 
     int len = end - start;
@@ -147,13 +150,10 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     return b;
   }
 
-  /// @param builder the local [StringBuilder] instance where data may already have been appended to. May be
-  ///        `null`.
+  /// @param builder the local [StringBuilder] instance where data may already have been appended to. May be `null`.
   /// @param start the start index in the underlying buffer to append.
-  /// @param end the limit index in the underlying buffer pointing to the next position after the last character to
-  ///        append.
-  /// @return the [String] with the underlying buffer data from `start` to `end-1` potentially appended
-  ///         to the given [StringBuilder] if not `null`.
+  /// @param end the limit index in the underlying buffer pointing to the next position after the last character to append.
+  /// @return the [String] with the underlying buffer data from `start` to `end-1` potentially appended to the given [StringBuilder] if not `null`.
   protected String getAppended(StringBuilder builder, int start, int end) {
 
     if (end <= start) {
@@ -176,17 +176,15 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     return fill();
   }
 
-  /// @return `true` if the end of stream (EOS) has been reached, `false` otherwise. If `true` (EOS)
-  ///         the internal buffer contains the entire rest of the data to scan in memory. If then also all data is
-  ///         consumed from the buffer, [EOT][#isEot()] has been reached. For instances of that are not backed by an
+  /// @return `true` if the end of stream (EOS) has been reached, `false` otherwise. If `true` (EOS) the internal buffer contains the entire rest of the data to
+  ///         scan in memory. If then also all data is consumed from the buffer, [EOT][#isEot()] has been reached. For instances of that are not backed by an
   ///         underlying stream of data (like [CharSequenceScanner]) this method will always return `true`.
   protected boolean isEos() {
 
     return true;
   }
 
-  /// @return `true` if end of buffer (EOB) or in other words no data is available after the current
-  ///         [#buffer], `false` otherwise (e.g. if not [EOS][#isEos()]).
+  /// @return `true` if end of buffer (EOB) or in other words no data is available after the current [#buffer], `false` otherwise (e.g. if not [EOS][#isEos()]).
   protected boolean isEob() {
 
     return true;
@@ -194,24 +192,33 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
 
   /// **ATTENTION:**
   ///
-  /// @return `true` if end of text (EOT) is known to have been reached, `false` otherwise. The returned
-  ///         result will be almost the same as `![#hasNext()]` but this method will not modify the
-  ///         state of this scanner (read additional data, modify buffers, etc.). However, if the underlying stream is
-  ///         already consumed without returning `-1` to signal [EOS][#isEos()] this method may return
-  ///         `false` even though the next call of [#hasNext()] may also return `false`.
+  /// @return `true` if end of text (EOT) is known to have been reached, `false` otherwise. The returned result will be almost the same as `![#hasNext()]` but
+  ///         this method will not modify the state of this scanner (read additional data, modify buffers, etc.). However, if the underlying stream is already
+  ///         consumed without returning `-1` to signal [EOS][#isEos()] this method may return `false` even though the next call of [#hasNext()] may also
+  ///         return `false`.
   protected boolean isEot() {
 
     return (this.offset >= this.limit);
   }
 
-  /// Consumes all remaining data in the internal [#buffer] and fills the [#buffer] with further data (if
-  /// available from underlying source such as a stream/reader). If the [end of the stream][#isEos()] has not been
-  /// reached, all buffers should be filled now.
+  /// Consumes all remaining data in the internal [#buffer] and fills the [#buffer] with further data (if available from underlying source such as a
+  /// stream/reader). If the [end of the stream][#isEos()] has not been reached, all buffers should be filled now.
   ///
   /// @return `true` if data was filled, `false` if [EOS][#isEos()].
   protected boolean fill() {
 
     return false;
+  }
+
+  /// Called if the internal buffer has been processed and is about to be changed.
+  protected final void changeBuffer() {
+
+    if (this.recorder != null) {
+      if (this.recorder.recBuffer == null) {
+        String text = this.buffer.substring(this.recorder.recStart, this.offset);
+        this.recorder.recBuffer = new StringBuilder(text);
+      }
+    }
   }
 
   @Override
@@ -235,12 +242,47 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     } else {
       this.column++;
     }
-    if (codePoint >= 0x010000) {
-      this.offset += 2;
-    } else {
-      this.offset++;
+    this.offset += getCharCount(codePoint);
+    if (this.recorder != null) {
+      this.recorder.handleCodePoint(codePoint);
     }
     return codePoint;
+  }
+
+  private int getCharCount(int codePoint) {
+
+    if (codePoint >= 0x010000) {
+      return 2;
+    }
+    return 1;
+  }
+
+  @Override
+  public void startRecording(StringBuilder rec) {
+
+    if (this.recorder != null) {
+      throw new IllegalStateException("Recording already started - you need to call endRecoding before calling startRecording again!");
+    }
+    this.recorder = new Recorder(rec);
+  }
+
+  @Override
+  public String endRecording(boolean buildString) {
+
+    assert (this.recorder != null);
+    if (this.recorder == null) {
+      LOG.error("You called endRecording without a running recording session - call startRecoding before using this method.");
+      if (buildString) {
+        return "";
+      }
+      return null;
+    }
+    String result = null;
+    if (buildString) {
+      result = this.recorder.getRecording();
+    }
+    this.recorder = null;
+    return result;
   }
 
   /// @param newOffset the new [#offset] value to set. Should be greater or equal to the current [#offset].
@@ -264,8 +306,8 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
 
   /// @param builder the optional [StringBuilder] where data may have already been appended.
   /// @param acceptEot `true` to accept [EOT][#isEot()], `false` otherwise.
-  /// @return `null` if `acceptEot` is `false`, otherwise the [String] from the given
-  ///         [StringBuilder] or the empty [String] in case the [StringBuilder] was `null`.
+  /// @return `null` if `acceptEot` is `false`, otherwise the [String] from the given [StringBuilder] or the empty [String] in case the
+  ///         [StringBuilder] was `null`.
   protected String eot(StringBuilder builder, boolean acceptEot) {
 
     if (acceptEot) {
@@ -418,8 +460,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
   }
 
   @Override
-  public String readUntil(CharFilter stopFilter, boolean acceptEot, String stop, boolean ignoreCase,
-      final boolean trim) {
+  public String readUntil(CharFilter stopFilter, boolean acceptEot, String stop, boolean ignoreCase, final boolean trim) {
 
     int stopLength = stop.length();
     if (stopLength == 0) {
@@ -475,25 +516,21 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     }
   }
 
-  /// @param length the number of characters for lookahead (match without consuming). May fail if the `length`
-  ///        exceeds the buffer size.
+  /// @param length the number of characters for lookahead (match without consuming). May fail if the `length` exceeds the buffer size.
   protected void verifyLookahead(int length) {
 
     // nothing by default
   }
 
   /// @param stopChars the stop [String]. If `ignoreCase` is `true` in lower case.
-  /// @param ignoreCase - `true` to (also) compare chars in [lower case][Character#toLowerCase(char)],
-  ///        `false` otherwise.
+  /// @param ignoreCase - `true` to (also) compare chars in [lower case][Character#toLowerCase(char)], `false` otherwise.
   /// @param appender an optional lambda to [run][Runnable#run()] before shifting buffers to append data.
-  /// @param skip - `true` to update buffers and offset such that on success this scanner points after the expected
-  ///        stop [String], `false` otherwise (to not consume any character in any case).
-  /// @return `true` if the stop [String] (`stopChars`) was found and consumed, `false` otherwise
-  ///         (and no data consumed).
+  /// @param skip - `true` to update buffers and offset such that on success this scanner points after the expected stop [String], `false` otherwise (to not
+  ///        consume any character in any case).
+  /// @return `true` if the stop [String] (`stopChars`) was found and consumed, `false` otherwise (and no data consumed).
   /// @see #readUntil(CharFilter, boolean, String, boolean)
   /// @see #skipOver(String, boolean, CharFilter)
-  protected abstract boolean expectRestWithLookahead(String stopChars, boolean ignoreCase, Runnable appender,
-      boolean skip);
+  protected abstract boolean expectRestWithLookahead(String stopChars, boolean ignoreCase, Runnable appender, boolean skip);
 
   @Override
   public void require(String expected, boolean ignoreCase) {
@@ -503,25 +540,27 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     String buf = this.buffer;
     if (!expectUnsafe(expected, ignoreCase)) {
       int length = expected.length();
-      StringBuilder error = new StringBuilder(24 + 2 * length);
-      error.append("Expecting '");
-      error.append(expected);
-      error.append("' but found: ");
-      int len = lim - off;
-      if (len > length) {
-        len = length;
-      }
-      error.append(buf.substring(off, lim));
-      // rest after shifting buffers?
-      len = length - len;
-      if ((len > 0) && (buf != this.buffer)) {
-        if (len > this.offset) {
-          len = this.offset;
-        }
-        error.append(this.buffer.substring(0, len));
-      }
-      throw new IllegalStateException(error.toString());
+      String actual = getActual(off, lim, length, buf);
+      throw new ObjectMismatchException(actual, expected);
     }
+  }
+
+  private String getActual(int off, int lim, int length, String buf) {
+
+    String result = buf.substring(off, lim);
+    int len = lim - off;
+    if (len > length) {
+      len = length;
+    }
+    // rest after shifting buffers?
+    len = length - len;
+    if ((len > 0) && (buf != this.buffer)) {
+      if (len > this.offset) {
+        len = this.offset;
+      }
+      result = result + this.buffer.substring(0, len);
+    }
+    return result;
   }
 
   @Override
@@ -728,8 +767,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
   @Override
   public Number readJavaNumberLiteral() {
 
-    CharScannerNumberParserString numberParser = new CharScannerNumberParserString(CharScannerRadixMode.ALL, true, true,
-        "_", true);
+    CharScannerNumberParserString numberParser = new CharScannerNumberParserString(CharScannerRadixMode.ALL, true, true, "_", true);
     readNumber(numberParser);
     String decimal = numberParser.asString();
     if (decimal == null) {
@@ -1127,7 +1165,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
   @Override
   public Long readLong(CharScannerRadixHandler radixMode) {
 
-    CharScannerNumberParserLang numberParser = new CharScannerNumberParserLang(radixMode, NumberType.LONG);
+    CharScannerNumberParserLang<Long> numberParser = new CharScannerNumberParserLang<>(radixMode, NumberType.LONG);
     readNumber(numberParser);
     return numberParser.asLong();
   }
@@ -1135,7 +1173,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
   @Override
   public Integer readInteger(CharScannerRadixHandler radixMode) throws NumberFormatException {
 
-    CharScannerNumberParserLang numberParser = new CharScannerNumberParserLang(radixMode, NumberType.INTEGER);
+    CharScannerNumberParserLang<Integer> numberParser = new CharScannerNumberParserLang<>(radixMode, NumberType.INTEGER);
     readNumber(numberParser);
     return numberParser.asInteger();
   }
@@ -1169,7 +1207,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
       remain -= len;
       if ((this.offset < end) || (remain == 0) || (start == this.limit)) {
         if ((len == 0) && (builder == null)) {
-          throw new IllegalStateException("Invalid character for long number: " + codePoint);
+          throw new ObjectMismatchException("valid character", CharacterHelper.cp2debugString(codePoint));
         }
         String number = getAppended(builder, start, this.offset);
         return Long.parseLong(number);
@@ -1365,7 +1403,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
   }
 
   @Override
-  public String readWhile(CharFilter filter, int min, int max) {
+  public String readWhile(CharFilter first, CharFilter further, int min, int max) {
 
     if (max < 0) {
       throw new IllegalArgumentException("Max must NOT be negative: " + max);
@@ -1378,6 +1416,7 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
       fill();
     }
     int remain = max;
+    CharFilter filter = first;
     while (true) {
       int start = this.offset;
       int end = start + remain;
@@ -1390,38 +1429,43 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
       while (this.offset < end) {
         int cp = this.buffer.codePointAt(this.offset);
         if (!filter.accept(cp)) {
-          return requireMin(getAppended(builder, start, this.offset), min, filter);
+          return requireMin(getAppended(builder, start, this.offset), min, first, further);
         }
+        filter = further;
         handleCodePoint(cp);
       }
       int len = this.offset - start;
       remain -= len;
       builder = append(builder, start, this.offset);
       if ((remain == 0) || !fill()) {
-        return requireMin(eot(builder, true), min, filter);
+        return requireMin(eot(builder, true), min, first, further);
       }
     }
   }
 
   /// @param actual the actual number of characters.
   /// @param min the minimum number of characters required.
-  /// @param filter the [CharFilter] that was used.
-  protected void requireMin(int actual, int min, CharFilter filter) {
+  /// @param first the [CharFilter] for the first character.
+  /// @param further the [CharFilter] for further characters.
+  protected void requireMin(int actual, int min, CharFilter first, CharFilter further) {
 
     if (actual < min) {
-      throw new IllegalStateException(
-          "Required at least " + min + " character(s) (" + filter.getDescription() + ") but found only " + actual);
+      String description = first.getDescription();
+      if (first != further) {
+        description = description + " followed by " + further.getDescription();
+      }
+      throw new IllegalStateException("Required at least " + min + " character(s) (" + description + ") but found only " + actual);
     }
   }
 
-  private String requireMin(String result, int min, CharFilter filter) {
+  private String requireMin(String result, int min, CharFilter first, CharFilter further) {
 
-    requireMin(result.length(), min, filter);
+    requireMin(result.length(), min, first, further);
     return result;
   }
 
-  /// @return the [String] with the characters that have already been parsed but are still available in the
-  ///         underlying buffer. May be used for debugging or error messages.
+  /// @return the [String] with the characters that have already been parsed but are still available in the underlying buffer. May be used for debugging or
+  ///         error messages.
   @Override
   public String getBufferParsed() {
 
@@ -1442,191 +1486,6 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
   public String toString() {
 
     return getBufferParsed() + "\n$^$\n" + getBufferToParse();
-  }
-
-  private class CharScannerSyntaxState {
-
-    private final CharScannerSyntax syntax;
-
-    private final CharFilter filter;
-
-    private final int quoteStart;
-
-    private final int quoteEnd;
-
-    private final int escape;
-
-    private final int quoteEscape;
-
-    private final boolean quoteEscapeLazy;
-
-    private final int altQuoteStart;
-
-    private final int altQuoteEnd;
-
-    private final int altQuoteEscape;
-
-    private final boolean altQuoteEscapeLazy;
-
-    private final int entityStart;
-
-    private final int entityEnd;
-
-    private int start;
-
-    private boolean escapeActive;
-
-    private int activeQuoteEnd;
-
-    private int activeQuoteEscape;
-
-    private int activeQuoteLazyEnd;
-
-    private boolean activeQuoteLazy;
-
-    private int activeEntityEnd;
-
-    private StringBuilder builder;
-
-    private StringBuilder entityBuilder;
-
-    private boolean done;
-
-    private boolean quoteEscapeActive;
-
-    private CharScannerSyntaxState(CharScannerSyntax syntax, CharFilter filter) {
-
-      super();
-      this.syntax = syntax;
-      this.filter = filter;
-      // copy to avoid method calls and boost performance
-      this.escape = syntax.getEscape();
-      this.quoteStart = syntax.getQuoteStart();
-      this.quoteEnd = syntax.getQuoteEnd();
-      this.quoteEscape = syntax.getQuoteEscape();
-      this.quoteEscapeLazy = syntax.isQuoteEscapeLazy();
-      this.altQuoteStart = syntax.getAltQuoteStart();
-      this.altQuoteEnd = syntax.getAltQuoteEnd();
-      this.altQuoteEscape = syntax.getAltQuoteEscape();
-      this.altQuoteEscapeLazy = syntax.isAltQuoteEscapeLazy();
-      this.entityStart = syntax.getEntityStart();
-      this.entityEnd = syntax.getEntityEnd();
-      // init state
-      this.builder = builder(null);
-      this.start = AbstractCharStreamScanner.this.offset;
-      this.escapeActive = false;
-      this.activeQuoteEnd = EOS;
-      this.activeQuoteEscape = EOS;
-      this.activeQuoteLazy = false;
-      this.activeQuoteLazyEnd = EOS;
-      this.activeEntityEnd = EOS;
-      this.quoteEscapeActive = false;
-      this.done = false;
-    }
-
-    public StringBuilder getEntityBuilder() {
-
-      if (this.entityBuilder == null) {
-        this.entityBuilder = new StringBuilder(4);
-      }
-      return this.entityBuilder;
-    }
-
-    private void parse(int codePoint) {
-
-      boolean append = false;
-      int mappedCodePoint = codePoint;
-      if (this.escapeActive) {
-        // current character c was escaped
-        // it will be taken on the next append
-        if ((this.escape != this.quoteStart) && (this.escape != this.altQuoteStart)) {
-          mappedCodePoint = this.syntax.mapEscaped(codePoint);
-        }
-        this.escapeActive = false;
-      } else if (this.activeQuoteEnd != EOS) {
-        // parse quote
-        if ((this.activeQuoteLazyEnd != EOS) && (codePoint == this.activeQuoteLazyEnd)) {
-          this.activeQuoteEnd = EOS;
-          this.builder.appendCodePoint(codePoint); // quote (was escaped lazily)
-          this.start = AbstractCharStreamScanner.this.offset + 1;
-        } else if (this.quoteEscapeActive) {
-          this.quoteEscapeActive = false;
-          if (codePoint == this.activeQuoteEnd) {
-            this.builder.appendCodePoint(codePoint); // quote (was escaped)
-            this.start = AbstractCharStreamScanner.this.offset + 1;
-          } else if (this.activeQuoteEscape == this.activeQuoteEnd) {
-            // quotation done
-            this.activeQuoteEnd = EOS;
-            this.start = AbstractCharStreamScanner.this.offset;
-          }
-        } else if ((codePoint == this.activeQuoteEscape)) {
-          // escape in quote
-          append = true;
-          this.quoteEscapeActive = true;
-        } else if (codePoint == this.activeQuoteEnd) {
-          // quotation done
-          this.activeQuoteEnd = EOS;
-          append = true;
-        }
-        this.activeQuoteLazyEnd = EOS;
-      } else if (this.activeEntityEnd != EOS) {
-        // parse entity
-        if (codePoint == this.activeEntityEnd) {
-          // entity end detected...
-          this.activeEntityEnd = EOS;
-          int len = AbstractCharStreamScanner.this.offset - this.start;
-          String entity;
-          if (this.entityBuilder == null) {
-            entity = AbstractCharStreamScanner.this.buffer.substring(this.start, AbstractCharStreamScanner.this.offset);
-          } else {
-            this.entityBuilder.append(AbstractCharStreamScanner.this.buffer, this.start, len);
-            entity = this.entityBuilder.toString();
-            this.entityBuilder = null;
-          }
-          this.builder.append(this.syntax.resolveEntity(entity));
-          this.start = AbstractCharStreamScanner.this.offset + 1;
-        }
-      } else if (this.filter.accept(codePoint)) {
-        append = true;
-        this.done = true;
-      } else if (codePoint == this.escape) {
-        append = true;
-        this.escapeActive = true;
-      } else if (codePoint == this.entityStart) {
-        this.activeEntityEnd = this.entityEnd;
-        append = true;
-      } else {
-        if (codePoint == this.quoteStart) {
-          this.activeQuoteEnd = this.quoteEnd;
-          this.activeQuoteEscape = this.quoteEscape;
-          this.activeQuoteLazy = this.quoteEscapeLazy;
-        } else if (codePoint == this.altQuoteStart) {
-          this.activeQuoteEnd = this.altQuoteEnd;
-          this.activeQuoteEscape = this.altQuoteEscape;
-          this.activeQuoteLazy = this.altQuoteEscapeLazy;
-        }
-        if (this.activeQuoteEnd != EOS) {
-          this.quoteEscapeActive = false;
-          append = true;
-          if (this.activeQuoteLazy && (this.activeQuoteEnd == this.activeQuoteEscape)
-              && (codePoint == this.activeQuoteEscape)) {
-            this.activeQuoteLazyEnd = this.activeQuoteEnd;
-          }
-        }
-      }
-      if (append) {
-        if (AbstractCharStreamScanner.this.offset > this.start) {
-          this.builder.append(AbstractCharStreamScanner.this.buffer, this.start, AbstractCharStreamScanner.this.offset);
-        }
-        this.start = AbstractCharStreamScanner.this.offset + 1;
-      } else if (mappedCodePoint != codePoint) {
-        if (AbstractCharStreamScanner.this.offset > this.start) {
-          this.builder.append(AbstractCharStreamScanner.this.buffer, this.start, AbstractCharStreamScanner.this.offset);
-        }
-        this.builder.appendCodePoint(mappedCodePoint);
-        this.start = AbstractCharStreamScanner.this.offset + 1;
-      }
-    }
   }
 
   private Appender newAppender(boolean trim) {
@@ -1684,15 +1543,13 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     @Override
     protected String getAppended() {
 
-      return AbstractCharStreamScanner.this.getAppended(this.builder, this.start,
-          AbstractCharStreamScanner.this.offset);
+      return AbstractCharStreamScanner.this.getAppended(this.builder, this.start, AbstractCharStreamScanner.this.offset);
     }
 
     @Override
     public void run() {
 
-      this.builder = AbstractCharStreamScanner.this.append(this.builder, this.start,
-          AbstractCharStreamScanner.this.offset);
+      this.builder = AbstractCharStreamScanner.this.append(this.builder, this.start, AbstractCharStreamScanner.this.offset);
     }
   }
 
@@ -1736,6 +1593,243 @@ public abstract class AbstractCharStreamScanner implements CharStreamScanner {
     public void run() {
 
       this.builder = AbstractCharStreamScanner.this.append(this.builder, this.start, this.trimEnd);
+    }
+  }
+
+  private class Recorder {
+
+    private final int recStart;
+
+    private StringBuilder recBuffer;
+
+    private final int recBufferStart;
+
+    private Recorder(StringBuilder buffer) {
+
+      super();
+      this.recStart = AbstractCharStreamScanner.this.offset;
+      this.recBuffer = buffer;
+      if (buffer == null) {
+        this.recBufferStart = 0;
+      } else {
+        this.recBufferStart = this.recBuffer.length();
+      }
+    }
+
+    private void handleCodePoint(int cp) {
+
+      if (this.recBuffer != null) {
+        this.recBuffer.appendCodePoint(cp);
+      }
+    }
+
+    private String getRecording() {
+
+      if (this.recBuffer == null) {
+        return AbstractCharStreamScanner.this.buffer.substring(this.recStart, AbstractCharStreamScanner.this.offset);
+      }
+      return this.recBuffer.substring(this.recBufferStart, this.recBuffer.length());
+    }
+  }
+
+  private class CharScannerSyntaxState {
+
+    private final CharScannerSyntax syntax;
+
+    private final CharFilter filter;
+
+    private final int quoteStart;
+
+    private final int quoteEnd;
+
+    private final int escape;
+
+    private final int quoteEscape;
+
+    private final boolean quoteInclude;
+
+    private final boolean quoteEscapeLazy;
+
+    private final int altQuoteStart;
+
+    private final int altQuoteEnd;
+
+    private final int altQuoteEscape;
+
+    private final boolean altQuoteInclude;
+
+    private final boolean altQuoteEscapeLazy;
+
+    private final int entityStart;
+
+    private final int entityEnd;
+
+    private int start;
+
+    private boolean escapeActive;
+
+    private int activeQuoteEnd;
+
+    private int activeQuoteEscape;
+
+    private int activeQuoteLazyEnd;
+
+    private boolean activeQuoteLazy;
+
+    private boolean activeQuoteInclude;
+
+    private int activeEntityEnd;
+
+    private StringBuilder builder;
+
+    private StringBuilder entityBuilder;
+
+    private boolean done;
+
+    private boolean quoteEscapeActive;
+
+    private CharScannerSyntaxState(CharScannerSyntax syntax, CharFilter filter) {
+
+      super();
+      this.syntax = syntax;
+      this.filter = filter;
+      // copy to avoid method calls and boost performance
+      this.escape = syntax.getEscape();
+      this.quoteStart = syntax.getQuoteStart();
+      this.quoteEnd = syntax.getQuoteEnd();
+      this.quoteEscape = syntax.getQuoteEscape();
+      this.quoteInclude = syntax.isQuoteInclude();
+      this.quoteEscapeLazy = syntax.isQuoteEscapeLazy();
+      this.altQuoteStart = syntax.getAltQuoteStart();
+      this.altQuoteEnd = syntax.getAltQuoteEnd();
+      this.altQuoteEscape = syntax.getAltQuoteEscape();
+      this.altQuoteInclude = syntax.isAltQuoteInclude();
+      this.altQuoteEscapeLazy = syntax.isAltQuoteEscapeLazy();
+      this.entityStart = syntax.getEntityStart();
+      this.entityEnd = syntax.getEntityEnd();
+      // init state
+      this.builder = builder(null);
+      this.start = AbstractCharStreamScanner.this.offset;
+      this.escapeActive = false;
+      this.activeQuoteEnd = EOS;
+      this.activeQuoteEscape = EOS;
+      this.activeQuoteLazy = false;
+      this.activeQuoteLazyEnd = EOS;
+      this.activeEntityEnd = EOS;
+      this.quoteEscapeActive = false;
+      this.done = false;
+    }
+
+    public StringBuilder getEntityBuilder() {
+
+      if (this.entityBuilder == null) {
+        this.entityBuilder = new StringBuilder(4);
+      }
+      return this.entityBuilder;
+    }
+
+    private void parse(int codePoint) {
+
+      boolean append = false;
+      int extraOffset = getCharCount(codePoint);
+      int mappedCodePoint = codePoint;
+      if (this.escapeActive) {
+        // current character c was escaped
+        // it will be taken on the next append
+        if ((this.escape != this.quoteStart) && (this.escape != this.altQuoteStart)) {
+          mappedCodePoint = this.syntax.mapEscaped(codePoint);
+        }
+        this.escapeActive = false;
+      } else if (this.activeQuoteEnd != EOS) {
+        // parse quote
+        if ((this.activeQuoteLazyEnd != EOS) && (codePoint == this.activeQuoteLazyEnd)) {
+          this.activeQuoteEnd = EOS;
+          this.builder.appendCodePoint(codePoint); // quote (was escaped lazily)
+          this.start = AbstractCharStreamScanner.this.offset + 1;
+        } else if (this.quoteEscapeActive) {
+          this.quoteEscapeActive = false;
+          if (codePoint == this.activeQuoteEnd) {
+            this.builder.appendCodePoint(codePoint); // quote (was escaped)
+            this.start = AbstractCharStreamScanner.this.offset + 1;
+          } else if (this.activeQuoteEscape == this.activeQuoteEnd) {
+            // quotation done
+            this.activeQuoteEnd = EOS;
+            this.start = AbstractCharStreamScanner.this.offset;
+          }
+        } else if ((codePoint == this.activeQuoteEscape)) {
+          // escape in quote
+          append = true;
+          this.quoteEscapeActive = true;
+        } else if (codePoint == this.activeQuoteEnd) {
+          // quotation done
+          this.activeQuoteEnd = EOS;
+          append = true;
+          if (this.activeQuoteInclude) {
+            extraOffset = 0;
+          }
+        }
+        this.activeQuoteLazyEnd = EOS;
+      } else if (this.activeEntityEnd != EOS) {
+        // parse entity
+        if (codePoint == this.activeEntityEnd) {
+          // entity end detected...
+          this.activeEntityEnd = EOS;
+          int len = AbstractCharStreamScanner.this.offset - this.start;
+          String entity;
+          if (this.entityBuilder == null) {
+            entity = AbstractCharStreamScanner.this.buffer.substring(this.start, AbstractCharStreamScanner.this.offset);
+          } else {
+            this.entityBuilder.append(AbstractCharStreamScanner.this.buffer, this.start, len);
+            entity = this.entityBuilder.toString();
+            this.entityBuilder = null;
+          }
+          this.builder.append(this.syntax.resolveEntity(entity));
+          this.start = AbstractCharStreamScanner.this.offset + 1;
+        }
+      } else if (this.filter.accept(codePoint)) {
+        append = true;
+        this.done = true;
+      } else if (codePoint == this.escape) {
+        append = true;
+        this.escapeActive = true;
+      } else if (codePoint == this.entityStart) {
+        this.activeEntityEnd = this.entityEnd;
+        append = true;
+      } else {
+        if (codePoint == this.quoteStart) {
+          this.activeQuoteEnd = this.quoteEnd;
+          this.activeQuoteEscape = this.quoteEscape;
+          this.activeQuoteLazy = this.quoteEscapeLazy;
+          this.activeQuoteInclude = this.quoteInclude;
+        } else if (codePoint == this.altQuoteStart) {
+          this.activeQuoteEnd = this.altQuoteEnd;
+          this.activeQuoteEscape = this.altQuoteEscape;
+          this.activeQuoteLazy = this.altQuoteEscapeLazy;
+          this.activeQuoteInclude = this.altQuoteInclude;
+        }
+        if (this.activeQuoteEnd != EOS) {
+          if (this.activeQuoteInclude) {
+            extraOffset = 0;
+          }
+          this.quoteEscapeActive = false;
+          append = true;
+          if (this.activeQuoteLazy && (this.activeQuoteEnd == this.activeQuoteEscape) && (codePoint == this.activeQuoteEscape)) {
+            this.activeQuoteLazyEnd = this.activeQuoteEnd;
+          }
+        }
+      }
+      if (append) {
+        if (AbstractCharStreamScanner.this.offset > this.start) {
+          this.builder.append(AbstractCharStreamScanner.this.buffer, this.start, AbstractCharStreamScanner.this.offset);
+        }
+        this.start = AbstractCharStreamScanner.this.offset + extraOffset;
+      } else if (mappedCodePoint != codePoint) {
+        if (AbstractCharStreamScanner.this.offset > this.start) {
+          this.builder.append(AbstractCharStreamScanner.this.buffer, this.start, AbstractCharStreamScanner.this.offset);
+        }
+        this.builder.appendCodePoint(mappedCodePoint);
+        this.start = AbstractCharStreamScanner.this.offset + extraOffset;
+      }
     }
   }
 

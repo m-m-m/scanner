@@ -10,8 +10,8 @@ import io.github.mmm.base.io.ReaderHelper;
 import io.github.mmm.base.text.TextFormatMessageHandler;
 
 /// Implementation of [CharStreamScanner] that adapts a [Reader] to read and parse textual data. Unlike
-/// [CharStreamScanner] it allows to parse very long textual data without reading it entirely into the heap memory
-/// as a [String].
+/// [CharStreamScanner] it allows to parse very long textual data without reading it entirely into the heap memory as a
+/// [String].
 ///
 /// @since 1.0.0
 public class CharReaderScanner extends AbstractCharStreamScanner {
@@ -205,8 +205,7 @@ public class CharReaderScanner extends AbstractCharStreamScanner {
     }
   }
 
-  /// Resets this buffer for reuse with a new [Reader].
-  /// This will also reset the [position][#getPosition()].
+  /// Resets this buffer for reuse with a new [Reader]. This will also reset the [position][#getPosition()].
   ///
   /// @param reader the new [Reader] to set. May be `null` to entirely clear this buffer.
   public void setReader(Reader reader) {
@@ -229,6 +228,7 @@ public class CharReaderScanner extends AbstractCharStreamScanner {
     }
     setOffset(this.limit);
     this.position += this.limit;
+    changeBuffer();
     this.offset = 0;
     this.limit = ReaderHelper.read(this.reader, this.charBuffer);
     if (this.limit == -1) {
@@ -271,6 +271,7 @@ public class CharReaderScanner extends AbstractCharStreamScanner {
 
   private void shiftLookahead() {
 
+    changeBuffer();
     this.position += this.limit;
     setOffset(this.limit);
     String tmp = this.lookaheadBuffer;

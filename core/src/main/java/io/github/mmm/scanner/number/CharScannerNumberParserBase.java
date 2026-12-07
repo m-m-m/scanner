@@ -1,7 +1,6 @@
 package io.github.mmm.scanner.number;
 
-/// [CharScannerNumberParser] to parse java.lang [Number] values such as [Long], [Integer],
-/// [Double] or [Float].
+/// [CharScannerNumberParser] to parse java.lang [Number] values such as [Long], [Integer], [Double] or [Float].
 public abstract class CharScannerNumberParserBase implements CharScannerNumberParser {
 
   /// [Not a Number][Double#NaN].
@@ -72,8 +71,7 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
 
   /// @param delimiters the accepted [delimiter][#special(int)] characters.
   /// @param specialNumbers - `true` to accept the special numbers [#NAN] and [#INFINITY].
-  /// @return the resulting [String] array to pass to
-  ///         [constructor][#CharScannerNumberParserBase(CharScannerRadixHandler, CharScannerNumberSpecial...)].
+  /// @return the resulting [String] array to pass to [constructor][#CharScannerNumberParserBase(CharScannerRadixHandler, CharScannerNumberSpecial...)].
   public static CharScannerNumberSpecial[] specials(String delimiters, boolean specialNumbers) {
 
     int len = delimiters.length();
@@ -178,8 +176,7 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
     this.digitsTrailingZeros = 0;
   }
 
-  /// @return `true` in case decimal numbers with [#dot()] and/or [exponent][#exponent(char, char)] are
-  ///         accepted, `false` otherwise.
+  /// @return `true` in case decimal numbers with [#dot()] and/or [exponent][#exponent(char, char)] are accepted, `false` otherwise.
   protected abstract boolean isDecimal();
 
   @Override
@@ -225,8 +222,7 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
 
   /// Appends the [exponent][#exponent(char, char)] symbols.
   ///
-  /// @param lazy - `true` if called lazily to recreate the parsed [String] on numeric error, `false`
-  ///        otherwise (regular appending in [String] mode).
+  /// @param lazy - `true` if called lazily to recreate the parsed [String] on numeric error, `false` otherwise (regular appending in [String] mode).
   protected void appendExponent(boolean lazy) {
 
     if (this.exponentSymbol != 0) {
@@ -281,6 +277,9 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
     }
     return true;
   }
+
+  /// @return the number as [Double] or `null` if no number was found.
+  public abstract Double asDouble();
 
   @Override
   public String toString() {

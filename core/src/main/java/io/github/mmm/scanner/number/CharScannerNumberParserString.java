@@ -3,8 +3,7 @@ package io.github.mmm.scanner.number;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
-/// [CharScannerNumberParser] to parse java.lang [Number] values such as [Long], [Integer],
-/// [Double] or [Float].
+/// [CharScannerNumberParser] to parse java.lang [Number] values such as [Long], [Integer], [Double] or [Float].
 public class CharScannerNumberParserString extends CharScannerNumberParserBase {
 
   private final boolean acceptDecimal;
@@ -28,8 +27,7 @@ public class CharScannerNumberParserString extends CharScannerNumberParserBase {
   /// @param addRadix - `true` to append the radix syntax to the number [String], `false` otherwise.
   /// @param delimiters the [String] with the accepted delimiter characters (e.g. "", "_", or "_,").
   /// @param supportSpecials - `true` to support special numbers like NaN or Infinity.
-  public CharScannerNumberParserString(CharScannerRadixHandler radixMode, boolean acceptDecimal, boolean addRadix,
-      String delimiters, boolean supportSpecials) {
+  public CharScannerNumberParserString(CharScannerRadixHandler radixMode, boolean acceptDecimal, boolean addRadix, String delimiters, boolean supportSpecials) {
 
     super(radixMode, specials(delimiters, supportSpecials));
     this.acceptDecimal = acceptDecimal;
@@ -75,7 +73,7 @@ public class CharScannerNumberParserString extends CharScannerNumberParserBase {
     return new BigInteger(this.builder.toString(), this.radix);
   }
 
-  /// @return the number as [Double] or `null` if no number was found.
+  @Override
   public Double asDouble() {
 
     if (isEmpty()) {
