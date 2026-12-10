@@ -57,6 +57,9 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
   /// `true` in case of a delimiter that has not been completed by a digit, `false` otherwise.
   protected boolean openDelimiter;
 
+  /// The case of letter digits (e.g. hex) or `null` if undefined.
+  protected Boolean upperCase;
+
   /// The constructor.
   ///
   /// @param radixMode the [CharScannerRadixHandler] for [#radix(int, char)].
@@ -150,6 +153,7 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
     if (this.builder != null) {
       this.builder.appendCodePoint(digitChar);
     }
+    this.openDelimiter = false;
     if (this.exponentSymbol == 0) {
       if (digit == 0) {
         if (this.digitsTotal == this.digitsLeadingZeros) {
@@ -276,6 +280,69 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
       }
     }
     return true;
+  }
+
+  /// @param count the number of '0' characters to append to the [#builder].
+  protected void appendZeros(int count) {
+
+    for (int i = 0; i < count; i++) {
+      this.builder.append('0');
+    }
+  }
+
+  /// Marks this parser as erroneous.
+  ///
+  /// @param c the character that caused the error and has not yet been appended to the [#builder].
+  protected void error(int c) {
+
+    if (this.builder == null) {
+      builder().appendCodePoint(c); // if builder was not null before, c has already been appended
+    }
+    this.error = true;
+  }
+
+  /// @throws NumberFormatException if an error occurred.
+  protected void throwOnError() {
+
+    if (this.error) {
+      throw new NumberFormatException(getErrorMessage());
+    }
+  }
+
+  /// @return the error message for [NumberFormatException].
+  protected String getErrorMessage() {
+
+    int capacity = builder().length() + 20;
+    if (this.radix != 10) {
+      capacity += 15;
+    }
+    StringBuilder errorMessage = new StringBuilder(capacity);
+    errorMessage.append("For input string: \"");
+    errorMessage.append(this.builder);
+    errorMessage.append('"');
+    if (this.radix != 10) {
+      errorMessage.append(" under radix ");
+      errorMessage.append(this.radix);
+    }
+    return errorMessage.toString();
+  }
+
+  /// Tracks the case of letter digits (e.g. hex) so the [#builder] can be recreated lazily.
+  ///
+  /// @param digit the digit value.
+  /// @param digitChar the digit character.
+  protected void preventCase(int digit, int digitChar) {
+
+    if ((digit > 9) && (this.builder == null)) {
+      boolean upper = Character.isUpperCase(digitChar);
+      if (this.upperCase == null) {
+        this.upperCase = Boolean.valueOf(upper);
+      } else if (this.upperCase.booleanValue() != upper) {
+        // mixed case - to preserve original string, we start building what we can otherwise prevent for performance
+        builder().appendCodePoint(digitChar);
+        this.upperCase = null;
+      }
+    }
   }
 
   /// @return the number as [Double] or `null` if no number was found.

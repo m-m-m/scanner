@@ -59,15 +59,15 @@ abstract class NumberScanner<N extends Number & Comparable<N>> extends Assertion
       assertThat(check("-" + number)).isEqualTo(nan);
     }
     if (this.type.isDecimal()) {
-      // System.out.println(0xAB.CDP+1D);
-      // System.out.println(Double.parseDouble("0xAB.CDP+1D"));
-      // System.out.println(34.36015625E+1D);
       N n12345 = this.type.parse("34.36015625E+1");
       checkRadix("34.36015625e+1", n12345);
       checkRadix("0xAB.CDP+1", n12345);
-      // double d = 0b0111101;
-      double d2 = 0x01.23456789ABCDEP+10D;
-      // TODO
+      N hex = this.type.parse("0x01.23456789ABCDEP+10D");
+      if (hex instanceof Double) {
+        assertThat(hex).isEqualTo(0x01.23456789ABCDEP+10D);
+      } else if (hex instanceof Float) {
+        assertThat(hex).isEqualTo(0x01.23456789ABCDEP+10F);
+      }
     } else {
       N n123 = this.type.parse("123");
       checkRadix("123", n123);

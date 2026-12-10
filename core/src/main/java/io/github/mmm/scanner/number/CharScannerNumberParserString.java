@@ -10,6 +10,8 @@ public class CharScannerNumberParserString extends CharScannerNumberParserBase {
 
   private final boolean addRadix;
 
+  private boolean specialNumber;
+
   /// The constructor.
   ///
   /// @param radixMode the [CharScannerRadixHandler] for [#radix(int, char)].
@@ -49,9 +51,21 @@ public class CharScannerNumberParserString extends CharScannerNumberParserBase {
     }
   }
 
+  @Override
+  public void special(String special) {
+
+    if (special.length() == 1) {
+      this.openDelimiter = true; // delimiters are omitted to keep the number parseable
+    } else {
+      this.specialNumber = true;
+      super.special(special);
+    }
+  }
+
   private boolean isEmpty() {
 
-    return this.builder.length() == 0;
+    // a sign without digits is not consumed by the scanner
+    return (this.digitsTotal == 0) && !this.specialNumber;
   }
 
   /// @return the number as [BigDecimal].

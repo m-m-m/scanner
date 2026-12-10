@@ -5,7 +5,8 @@ package io.github.mmm.scanner.parser.impl;
 import io.github.mmm.base.number.NumberType;
 import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
-import io.github.mmm.scanner.number.CharScannerNumberParserLang;
+import io.github.mmm.scanner.number.CharScannerNumberParserFloatingPoint;
+import io.github.mmm.scanner.number.CharScannerNumberParserInteger;
 import io.github.mmm.scanner.number.CharScannerNumberParserString;
 import io.github.mmm.scanner.number.CharScannerRadixHandler;
 import io.github.mmm.scanner.number.CharScannerRadixMode;
@@ -36,8 +37,13 @@ public class CharScannerParserNumber<N extends Number> extends AbstractCharScann
 
     if ((this.numberType == NumberType.BIG_INTEGER) || (this.numberType == NumberType.BIG_DECIMAL)) {
       return doParseAsString(scanner);
+    } else if (this.numberType.isDecimal()) {
+      CharScannerNumberParserFloatingPoint<N> numberParser = new CharScannerNumberParserFloatingPoint<>(this.radixHandler,
+          this.numberType);
+      scanner.readNumber(numberParser);
+      return numberParser.asNumber();
     } else {
-      CharScannerNumberParserLang<N> numberParser = new CharScannerNumberParserLang<>(this.radixHandler, this.numberType);
+      CharScannerNumberParserInteger<N> numberParser = new CharScannerNumberParserInteger<>(this.radixHandler, this.numberType);
       scanner.readNumber(numberParser);
       return numberParser.asNumber();
     }

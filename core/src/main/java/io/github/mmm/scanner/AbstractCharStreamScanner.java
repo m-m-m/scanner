@@ -17,7 +17,8 @@ import io.github.mmm.base.text.TextFormatMessage;
 import io.github.mmm.base.text.TextFormatMessageHandler;
 import io.github.mmm.base.text.TextFormatMessageType;
 import io.github.mmm.scanner.number.CharScannerNumberParser;
-import io.github.mmm.scanner.number.CharScannerNumberParserLang;
+import io.github.mmm.scanner.number.CharScannerNumberParserFloatingPoint;
+import io.github.mmm.scanner.number.CharScannerNumberParserInteger;
 import io.github.mmm.scanner.number.CharScannerNumberParserString;
 import io.github.mmm.scanner.number.CharScannerRadixHandler;
 import io.github.mmm.scanner.number.CharScannerRadixMode;
@@ -1087,14 +1088,16 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
             skipCount++;
           }
           next = numberParser.exponent(e, eSign);
-          if (next && (eSign == 0)) {
+          if (!next) {
+            todo = false;
+          } else if (eSign == 0) {
             peek = false;
           }
         } else {
           String special = numberParser.special(cp);
           if (special != null) {
             if (expect(special, false, false, skipCount - 1)) {
-              skipCount = 0;
+              skipCount = 1;
               numberParser.special(special);
               next = false; // we accept but have already consumed, no next
             } else {
@@ -1149,7 +1152,8 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
   @Override
   public Double readDouble(CharScannerRadixHandler radixMode) {
 
-    CharScannerNumberParserString numberParser = new CharScannerNumberParserString(radixMode, true, true, "_", true);
+    CharScannerNumberParserFloatingPoint<Double> numberParser = new CharScannerNumberParserFloatingPoint<>(radixMode,
+        NumberType.DOUBLE);
     readNumber(numberParser);
     return numberParser.asDouble();
   }
@@ -1157,7 +1161,8 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
   @Override
   public Float readFloat(CharScannerRadixHandler radixMode) {
 
-    CharScannerNumberParserString numberParser = new CharScannerNumberParserString(radixMode, true, true, "_", true);
+    CharScannerNumberParserFloatingPoint<Float> numberParser = new CharScannerNumberParserFloatingPoint<>(radixMode,
+        NumberType.FLOAT);
     readNumber(numberParser);
     return numberParser.asFloat();
   }
@@ -1165,7 +1170,7 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
   @Override
   public Long readLong(CharScannerRadixHandler radixMode) {
 
-    CharScannerNumberParserLang<Long> numberParser = new CharScannerNumberParserLang<>(radixMode, NumberType.LONG);
+    CharScannerNumberParserInteger<Long> numberParser = new CharScannerNumberParserInteger<>(radixMode, NumberType.LONG);
     readNumber(numberParser);
     return numberParser.asLong();
   }
@@ -1173,7 +1178,7 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
   @Override
   public Integer readInteger(CharScannerRadixHandler radixMode) throws NumberFormatException {
 
-    CharScannerNumberParserLang<Integer> numberParser = new CharScannerNumberParserLang<>(radixMode, NumberType.INTEGER);
+    CharScannerNumberParserInteger<Integer> numberParser = new CharScannerNumberParserInteger<>(radixMode, NumberType.INTEGER);
     readNumber(numberParser);
     return numberParser.asInteger();
   }
