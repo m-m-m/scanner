@@ -2,8 +2,8 @@
  * http://www.apache.org/licenses/LICENSE-2.0 */
 package io.github.mmm.scanner.parser.impl;
 
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] scanning a token (name or identifier).

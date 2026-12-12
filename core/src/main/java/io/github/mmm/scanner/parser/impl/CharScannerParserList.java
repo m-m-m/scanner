@@ -6,10 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import io.github.mmm.base.filter.CharFilter;
+import io.github.mmm.base.text.TextPositionType;
 import io.github.mmm.scanner.CharStreamScanner;
 import io.github.mmm.scanner.parser.CharScannerParser;
 import io.github.mmm.scanner.syntax.CharScannerBlockSyntax;
+import io.github.mmm.scanner.syntax.CharScannerIgnoreSyntax;
 
 /// Implementation of [CharScannerParser] parsing a list of items.
 ///
@@ -26,7 +27,8 @@ public class CharScannerParserList<T> extends AbstractCharScannerParserRange<Lis
   /// @param child the [CharScannerParser] to parse a single item of the list.
   /// @param min the [#getMin()].
   /// @param max the [#getMax()].
-  public CharScannerParserList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<? extends T> child, int min, int max) {
+  public CharScannerParserList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<? extends T> child,
+      int min, int max) {
 
     super(name, min, max);
     Objects.requireNonNull(blockSyntax);
@@ -38,16 +40,23 @@ public class CharScannerParserList<T> extends AbstractCharScannerParserRange<Lis
   }
 
   @Override
-  protected List<T> doParse(CharStreamScanner scanner) {
+  public List<T> doParse(CharStreamScanner scanner) {
 
     if (!scanner.expect(this.blockSyntax.start())) {
       return null;
     }
+    CharScannerIgnoreSyntax ignore = this.blockSyntax.ignore();
+    ignore(scanner, ignore, TextPositionType.PREFIX);
     String end = this.blockSyntax.end();
     boolean hasEnd = !end.isEmpty();
+    if (hasEnd && scanner.expect(end)) {
+      ignore(scanner, ignore, TextPositionType.SUFFIX);
+      if (this.min > 0) {
+        throw new IllegalStateException("TODO: Range");
+      }
+      return new ArrayList<>();
+    }
     String separator = this.blockSyntax.separator();
-    CharFilter ignoreFilter = this.blockSyntax.ignoreFilter();
-    scanner.skipWhile(ignoreFilter);
     boolean endFound = false;
     List<T> result = new ArrayList<>();
     int size = 0;
@@ -55,10 +64,13 @@ public class CharScannerParserList<T> extends AbstractCharScannerParserRange<Lis
       T item = this.child.parse(scanner);
       result.add(item);
       size++;
-      scanner.skipWhile(ignoreFilter);
+      if (size > this.max) {
+        throw new IllegalStateException("TODO: Range");
+      }
+      ignore(scanner, ignore, TextPositionType.INFIX, true);
       boolean separatorFound = scanner.expect(separator);
       if (separatorFound) {
-        scanner.skipWhile(ignoreFilter);
+        ignore(scanner, ignore, TextPositionType.INFIX);
       }
       if (hasEnd) {
         endFound = scanner.expect(end);
@@ -68,9 +80,6 @@ public class CharScannerParserList<T> extends AbstractCharScannerParserRange<Lis
           }
           break;
         }
-      }
-      if (size > this.max) {
-        throw new IllegalStateException("TODO: Range");
       }
     }
     if (hasEnd && !endFound) {

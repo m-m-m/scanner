@@ -12,7 +12,7 @@ import io.github.mmm.scanner.parser.CharScannerParserIgnore;
 /// Implementation of [CharScannerParser] ignoring and [skipping][CharStreamScanner#skipWhile(CharFilter)] specific characters.
 ///
 /// @since 1.0.0
-public class CharScannerParserIgnoreList extends AbstractCharScannerParserChildren<Boolean, CharScannerParserIgnore> implements CharScannerParserIgnore {
+public class CharScannerParserIgnoreList extends AbstractCharScannerParserChildList<Boolean, CharScannerParserIgnore> implements CharScannerParserIgnore {
 
   private final CharScannerParserIgnore required;
 
@@ -42,7 +42,7 @@ public class CharScannerParserIgnoreList extends AbstractCharScannerParserChildr
   }
 
   @Override
-  protected Boolean doParse(CharStreamScanner scanner) {
+  public Boolean doParse(CharStreamScanner scanner) {
 
     int errorCount = 0;
     Boolean prefix = null;

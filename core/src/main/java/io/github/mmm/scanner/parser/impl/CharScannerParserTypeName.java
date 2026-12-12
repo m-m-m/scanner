@@ -8,8 +8,8 @@ import io.github.mmm.base.filter.CharFilter;
 import io.github.mmm.base.qname.AbstractQualifiedName;
 import io.github.mmm.base.qname.PackageName;
 import io.github.mmm.base.qname.TypeName;
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] parsing a [TypeName].
@@ -30,7 +30,7 @@ public class CharScannerParserTypeName extends AbstractCharScannerParser<TypeNam
   }
 
   @Override
-  protected TypeName doParse(CharStreamScanner scanner) {
+  public TypeName doParse(CharStreamScanner scanner) {
 
     PackageName packageName = null;
     do {

@@ -2,8 +2,8 @@
  * http://www.apache.org/licenses/LICENSE-2.0 */
 package io.github.mmm.scanner.parser.impl;
 
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] for an optional keyword acting as boolean flag.
@@ -11,19 +11,23 @@ import io.github.mmm.scanner.parser.CharScannerParser;
 /// @since 1.0.0
 public class CharScannerParserFlag extends AbstractCharScannerParser<Boolean> {
 
-  private final String option;
+  private final boolean ignoreCase;
 
   /// @param keyword the keyword leading to [Boolean#TRUE].
-  public CharScannerParserFlag(String keyword) {
+  /// @param ignoreCase - `true` to ignore the case, `false` otherwise.
+  public CharScannerParserFlag(String keyword, boolean ignoreCase) {
 
     super(keyword);
-    this.option = keyword;
+    this.ignoreCase = ignoreCase;
   }
 
   @Override
-  protected Boolean doParse(CharStreamScanner scanner) {
+  public Boolean doParse(CharStreamScanner scanner) {
 
-    return scanner.expect(this.option);
+    if (scanner.expect(this.name, this.ignoreCase)) {
+      return Boolean.TRUE;
+    }
+    return null;
   }
 
 }

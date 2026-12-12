@@ -3,13 +3,13 @@
 package io.github.mmm.scanner.parser.impl;
 
 import io.github.mmm.base.number.NumberType;
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
 import io.github.mmm.scanner.number.CharScannerNumberParserFloatingPoint;
 import io.github.mmm.scanner.number.CharScannerNumberParserInteger;
 import io.github.mmm.scanner.number.CharScannerNumberParserString;
 import io.github.mmm.scanner.number.CharScannerRadixHandler;
 import io.github.mmm.scanner.number.CharScannerRadixMode;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] scanning an [Enum].
@@ -33,7 +33,7 @@ public class CharScannerParserNumber<N extends Number> extends AbstractCharScann
   }
 
   @Override
-  protected N doParse(CharStreamScanner scanner) {
+  public N doParse(CharStreamScanner scanner) {
 
     if ((this.numberType == NumberType.BIG_INTEGER) || (this.numberType == NumberType.BIG_DECIMAL)) {
       return doParseAsString(scanner);

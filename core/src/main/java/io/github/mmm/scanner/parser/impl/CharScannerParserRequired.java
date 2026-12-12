@@ -2,9 +2,11 @@
  * http://www.apache.org/licenses/LICENSE-2.0 */
 package io.github.mmm.scanner.parser.impl;
 
+import java.util.Objects;
+
 import io.github.mmm.base.exception.ObjectNotFoundException;
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] adapting another [CharScannerParser].
@@ -22,9 +24,9 @@ public class CharScannerParserRequired<T> extends AbstractCharScannerParser<T> {
   }
 
   @Override
-  protected T doParse(CharStreamScanner scanner) {
+  public T doParse(CharStreamScanner scanner) {
 
-    T result = doParse(this.delegate, scanner);
+    T result = this.delegate.doParse(scanner);
     if (result == null) {
       throw new ObjectNotFoundException(toString());
     }
@@ -36,6 +38,7 @@ public class CharScannerParserRequired<T> extends AbstractCharScannerParser<T> {
   /// @return the required [CharScannerParser].
   public static <T> CharScannerParser<T> of(CharScannerParser<T> delegate) {
 
+    Objects.requireNonNull(delegate);
     if (delegate instanceof CharScannerParserRequired<?>) {
       return delegate;
     }

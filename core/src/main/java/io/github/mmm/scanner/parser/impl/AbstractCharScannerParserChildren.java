@@ -2,11 +2,10 @@
  * http://www.apache.org/licenses/LICENSE-2.0 */
 package io.github.mmm.scanner.parser.impl;
 
-import java.util.List;
-import java.util.Objects;
+import java.util.Collection;
 
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] having [children][#getChildren()].
@@ -14,28 +13,17 @@ import io.github.mmm.scanner.parser.CharScannerParser;
 /// @param <T> type of the [parsed value][#parse(CharStreamScanner)].
 /// @param <C> type of the [children][#getChildren()].
 /// @since 1.0.0
-public abstract class AbstractCharScannerParserChildren<T, C extends CharScannerParser<?>> extends AbstractCharScannerParser<T> {
-
-  /// @see #getChildren()
-  protected final List<C> children;
+public abstract class AbstractCharScannerParserChildren<T, C extends CharScannerParser<?>>
+    extends AbstractCharScannerParser<T> {
 
   /// @param name the [name][#getName()].
-  /// @param children the [children][#getChildren()].
-  public AbstractCharScannerParserChildren(String name, List<C> children) {
+  public AbstractCharScannerParserChildren(String name) {
 
     super(name);
-    Objects.requireNonNull(children);
-    if (children.size() < 1) {
-      throw new IllegalArgumentException("At least two children are required.");
-    }
-    this.children = children;
   }
 
-  /// @return the [List] of child-[parsers][CharScannerParser].
-  public List<C> getChildren() {
-
-    return this.children;
-  }
+  /// @return the [Collection] of child-[parsers][CharScannerParser].
+  public abstract Collection<? extends C> getChildren();
 
   /// @param sb the [StringBuilder] where an optional prefix can be appended.
   protected void appendDeclarationPrefix(StringBuilder sb) {
@@ -54,27 +42,17 @@ public abstract class AbstractCharScannerParserChildren<T, C extends CharScanner
   }
 
   @Override
-  public String toString() {
+  public final String toString() {
 
     StringBuilder sb = new StringBuilder();
     sb.append(this.name).append(" = ");
     appendDeclarationPrefix(sb);
-    boolean first = true;
-    for (C child : this.children) {
-      if (first) {
-        first = false;
-      } else {
-        appendDeclarationInfix(sb);
-      }
-      if (child instanceof AbstractCharScannerParser<?> acsp) {
-        sb.append(acsp.getName());
-      } else {
-        sb.append(child.toString());
-      }
-    }
+    toString(sb);
     appendDeclarationSuffix(sb);
     sb.append(" ;");
     return sb.toString();
   }
+
+  abstract void toString(StringBuilder sb);
 
 }

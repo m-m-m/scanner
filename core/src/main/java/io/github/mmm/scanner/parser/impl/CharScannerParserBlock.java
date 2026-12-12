@@ -4,11 +4,12 @@ package io.github.mmm.scanner.parser.impl;
 
 import java.util.Objects;
 
-import io.github.mmm.base.filter.CharFilter;
-import io.github.mmm.scanner.AbstractCharScannerParser;
+import io.github.mmm.base.text.TextPositionType;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 import io.github.mmm.scanner.syntax.CharScannerBlockSyntax;
+import io.github.mmm.scanner.syntax.CharScannerIgnoreSyntax;
 import io.github.mmm.scanner.syntax.CharScannerMapperEscape;
 
 /// Implementation of [CharScannerParser] parsing a given [CharScannerBlockSyntax] as a [String] (e.g. for quotation).
@@ -34,11 +35,13 @@ public class CharScannerParserBlock extends AbstractCharScannerParser<String> {
   }
 
   @Override
-  protected String doParse(CharStreamScanner scanner) {
+  public String doParse(CharStreamScanner scanner) {
 
     if (!scanner.expect(this.blockSyntax.start())) {
       return null;
     }
+    CharScannerIgnoreSyntax ignore = this.blockSyntax.ignore();
+    ignore(scanner, ignore, TextPositionType.PREFIX);
     String end = this.blockSyntax.end();
     int endCp = end.codePointAt(0);
     CharScannerMapperEscape escapeMapper = this.blockSyntax.escape();
@@ -46,12 +49,11 @@ public class CharScannerParserBlock extends AbstractCharScannerParser<String> {
     if (escapeMapper != null) {
       escape = escapeMapper.getStart();
     }
-    CharFilter ignoreFilter = this.blockSyntax.ignoreFilter();
-    scanner.skipWhile(ignoreFilter);
     StringBuilder sb = new StringBuilder();
     while (scanner.hasNext()) {
       int cp = scanner.peek();
       if ((cp == endCp) && scanner.expect(end) && isEnd(scanner, endCp, sb)) {
+        ignore(scanner, ignore, TextPositionType.SUFFIX);
         return sb.toString();
       }
       cp = scanner.next(); // won't change cp

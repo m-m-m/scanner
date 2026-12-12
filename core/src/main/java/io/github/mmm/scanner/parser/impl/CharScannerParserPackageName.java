@@ -3,8 +3,8 @@
 package io.github.mmm.scanner.parser.impl;
 
 import io.github.mmm.base.qname.PackageName;
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] parsing a [PackageName].
@@ -21,7 +21,7 @@ public class CharScannerParserPackageName extends AbstractCharScannerParser<Pack
   }
 
   @Override
-  protected PackageName doParse(CharStreamScanner scanner) {
+  public PackageName doParse(CharStreamScanner scanner) {
 
     PackageName packageName = null;
     do {

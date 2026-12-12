@@ -3,8 +3,8 @@
 package io.github.mmm.scanner.parser.impl;
 
 import io.github.mmm.base.filter.CharFilter;
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerTokenFactory;
 
@@ -13,6 +13,9 @@ import io.github.mmm.scanner.parser.CharScannerTokenFactory;
 /// @param <T> type of the AST token to parse.
 /// @since 1.0.0
 public class CharScannerParserIdentifier<T> extends AbstractCharScannerParser<T> {
+
+  private static final CharScannerParserIdentifier<String> DEFAULT = new CharScannerParserIdentifier<>("identifier",
+      CharFilter.LATIN_LETTER, CharFilter.IDENTIFIER, 1, DEFAULT_MAX, CharScannerTokenFactory.IDENTITY);
 
   private final CharFilter first;
 
@@ -42,10 +45,19 @@ public class CharScannerParserIdentifier<T> extends AbstractCharScannerParser<T>
   }
 
   @Override
-  protected T doParse(CharStreamScanner scanner) {
+  public T doParse(CharStreamScanner scanner) {
 
     String token = scanner.readWhile(this.first, this.further, this.min, this.max);
+    if (token.isEmpty()) {
+      return null;
+    }
     return this.factory.create(token);
+  }
+
+  /// @return the default instance.
+  public static CharScannerParserIdentifier<String> get() {
+
+    return DEFAULT;
   }
 
 }

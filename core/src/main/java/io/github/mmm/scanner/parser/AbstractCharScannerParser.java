@@ -1,13 +1,17 @@
 /* Copyright (c) The m-m-m Team, Licensed under the Apache License, Version 2.0
  * http://www.apache.org/licenses/LICENSE-2.0 */
-package io.github.mmm.scanner;
+package io.github.mmm.scanner.parser;
 
 import java.io.Reader;
 
 import io.github.mmm.base.filter.CharFilter;
 import io.github.mmm.base.text.TextFormatMessage;
-import io.github.mmm.scanner.parser.CharScannerParser;
-import io.github.mmm.scanner.parser.CharScannerParserIgnore;
+import io.github.mmm.base.text.TextPositionType;
+import io.github.mmm.scanner.CharReaderScanner;
+import io.github.mmm.scanner.CharSequenceScanner;
+import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.syntax.CharScannerIgnoreMode;
+import io.github.mmm.scanner.syntax.CharScannerIgnoreSyntax;
 
 /// Abstract base implementation of [CharScannerParser].
 ///
@@ -58,14 +62,6 @@ public abstract class AbstractCharScannerParser<T> implements CharScannerParser<
     return result;
   }
 
-  /// Implements the actual parsing without considering any exception handling that is done by [#parse(CharStreamScanner)]. In case you want to enhance the
-  /// exception handling consider extending [#handleParseError(RuntimeException, CharStreamScanner)].
-  ///
-  /// @param scanner the [CharStreamScanner] to read from.
-  /// @return the parsed value.
-  /// @see #parse(CharStreamScanner)
-  protected abstract T doParse(CharStreamScanner scanner);
-
   @Override
   public final T parse(CharStreamScanner scanner) {
 
@@ -108,8 +104,7 @@ public abstract class AbstractCharScannerParser<T> implements CharScannerParser<
     return false;
   }
 
-  /// @return the logical name of this parser. It is a static text that should precisely describe the token or unit of this parser such as "method-name",
-  ///         "class-body", "condition", "expression", "assignment", etc.
+  @Override
   public final String getName() {
 
     return this.name;
@@ -119,19 +114,6 @@ public abstract class AbstractCharScannerParser<T> implements CharScannerParser<
   public String toString() {
 
     return this.name;
-  }
-
-  /// @param <T> type of the parsed value.
-  /// @param parser the [CharScannerParser].
-  /// @param scanner the [CharStreamScanner].
-  /// @return the result of [#doParse(CharStreamScanner)].
-  @SuppressWarnings("unchecked")
-  protected static <T> T doParse(CharScannerParser<T> parser, CharStreamScanner scanner) {
-
-    if (scanner instanceof AbstractCharScannerParser acsp) {
-      return (T) acsp.doParse(scanner);
-    }
-    return parser.parse(scanner);
   }
 
   /// @param value the [Boolean] to check.
@@ -157,6 +139,57 @@ public abstract class AbstractCharScannerParser<T> implements CharScannerParser<
       count++;
     }
     return count;
+  }
+
+  /// @param scanner the [CharStreamScanner].
+  /// @param ignore the [CharScannerIgnoreSyntax].
+  /// @param position the [TextPositionType].
+  /// @return the parsing result.
+  protected static Boolean ignore(CharStreamScanner scanner, CharScannerIgnoreSyntax ignore, TextPositionType position) {
+
+    return ignore(scanner, ignore, position, false);
+  }
+
+  /// @param scanner the [CharStreamScanner].
+  /// @param ignore the [CharScannerIgnoreSyntax].
+  /// @param position the [TextPositionType].
+  /// @param ignoreRequired `true` to ignore the required check, `false` otherwise.
+  /// @return the parsing result.
+  protected static Boolean ignore(CharStreamScanner scanner, CharScannerIgnoreSyntax ignore, TextPositionType position, boolean ignoreRequired) {
+
+    if (ignore == null) {
+      return null;
+    }
+    return ignore(scanner, ignore.parser(), ignore.getMode(position), position, ignoreRequired);
+  }
+
+  /// @param scanner the [CharStreamScanner].
+  /// @param parser the [CharScannerParserIgnore].
+  /// @param mode the CharScannerIgnoreMode].
+  /// @param position the [TextPositionType].
+  /// @return the parsing result.
+  protected static Boolean ignore(CharStreamScanner scanner, CharScannerParser<Boolean> parser, CharScannerIgnoreMode mode, TextPositionType position) {
+
+    return ignore(scanner, parser, mode, position, false);
+  }
+
+  /// @param scanner the [CharStreamScanner].
+  /// @param parser the [CharScannerParserIgnore].
+  /// @param mode the CharScannerIgnoreMode].
+  /// @param position the [TextPositionType].
+  /// @param ignoreRequired `true` to ignore the required check, `false` otherwise.
+  /// @return the parsing result.
+  protected static Boolean ignore(CharStreamScanner scanner, CharScannerParser<Boolean> parser, CharScannerIgnoreMode mode, TextPositionType position,
+      boolean ignoreRequired) {
+
+    if (mode == CharScannerIgnoreMode.NONE) {
+      return null;
+    }
+    Boolean result = parser.doParse(scanner);
+    if (!ignoreRequired && (mode == CharScannerIgnoreMode.REQUIRED) && !isTrue(result)) {
+      throw new IllegalStateException("Ignored characters (" + parser.getName() + ") are required at " + position + " but were not found!");
+    }
+    return result;
   }
 
 }

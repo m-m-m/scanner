@@ -11,7 +11,7 @@ import io.github.mmm.scanner.parser.CharScannerParser;
 ///
 /// @param <T> type of the [parsed value][#parse(CharStreamScanner)].
 /// @since 1.0.0
-public class CharScannerParserChoice<T> extends AbstractCharScannerParserChildren<T, CharScannerParser<? extends T>> {
+public class CharScannerParserChoice<T> extends AbstractCharScannerParserChildList<T, CharScannerParser<? extends T>> {
 
   /// @param name the [name][#getName()].
   /// @param choices the [List] if [CharScannerParser] as choices to aggregate.
@@ -27,7 +27,7 @@ public class CharScannerParserChoice<T> extends AbstractCharScannerParserChildre
   }
 
   @Override
-  protected T doParse(CharStreamScanner scanner) {
+  public T doParse(CharStreamScanner scanner) {
 
     for (CharScannerParser<? extends T> option : this.children) {
       T result = option.parse(scanner);

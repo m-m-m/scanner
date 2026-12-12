@@ -6,8 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 
-import io.github.mmm.scanner.AbstractCharScannerParser;
 import io.github.mmm.scanner.CharStreamScanner;
+import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 
 /// Implementation of [CharScannerParser] scanning an [Enum].
@@ -31,7 +31,7 @@ public class CharScannerParserEnum<E> extends AbstractCharScannerParser<E> {
   }
 
   @Override
-  protected E doParse(CharStreamScanner scanner) {
+  public E doParse(CharStreamScanner scanner) {
 
     for (Entry<String, E> entry : this.options.entrySet()) {
       if (scanner.expect(entry.getKey(), this.ignoreCase)) {
