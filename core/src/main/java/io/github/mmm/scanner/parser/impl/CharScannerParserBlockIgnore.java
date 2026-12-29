@@ -13,18 +13,16 @@ import io.github.mmm.scanner.parser.CharScannerParserIgnore;
 import io.github.mmm.scanner.syntax.CharScannerBlockSyntax;
 import io.github.mmm.scanner.syntax.CharScannerIgnoreSyntax;
 
-/// Implementation of [CharScannerParser] ignoring and [skipping][CharStreamScanner#skipWhile(CharFilter)] a
-/// [blockSyntax][CharScannerBlockSyntax].
+/// Implementation of [CharScannerParser] ignoring and [skipping][CharStreamScanner#skipWhile(CharFilter)] a [blockSyntax][CharScannerBlockSyntax].
 ///
 /// @since 1.0.0
-public class CharScannerParserIgnoreBlock extends AbstractCharScannerParser<Boolean>
-    implements CharScannerParserIgnore {
+public class CharScannerParserBlockIgnore extends AbstractCharScannerParser<Boolean> implements CharScannerParserIgnore {
 
   private final CharScannerBlockSyntax blockSyntax;
 
   /// @param name the [name][#getName()].
   /// @param blockSyntax the [CharScannerBlockSyntax] to ignore.
-  public CharScannerParserIgnoreBlock(String name, CharScannerBlockSyntax blockSyntax) {
+  public CharScannerParserBlockIgnore(String name, CharScannerBlockSyntax blockSyntax) {
 
     super(name);
     Objects.requireNonNull(blockSyntax);
@@ -41,34 +39,25 @@ public class CharScannerParserIgnoreBlock extends AbstractCharScannerParser<Bool
       return null;
     }
     CharScannerIgnoreSyntax ignore = this.blockSyntax.ignore();
+    boolean ignoreCase = this.blockSyntax.ignoreCase();
+    IgnoreState ignoreState = new IgnoreState(ignore);
+    ignoreState.prefix(scanner);
     String end = this.blockSyntax.end();
-    int cp = end.codePointAt(0);
+    int endCp = end.codePointAt(0);
     String separator = this.blockSyntax.separator();
-    Boolean ignored = ignore(scanner, ignore, TextPositionType.PREFIX);
     Boolean result = null;
-    if (isTrue(ignored)) {
-      result = Boolean.FALSE;
-    }
-    while (scanner.hasNext()) {
-      int skipCount = scanner.skipWhile(c -> c != cp);
-      if (scanner.expect(end)) {
+    boolean separatorFound = true;
+    while (scanner.hasNext() && separatorFound) {
+      int skipCount = scanner.skipWhile(c -> c != endCp);
+      if (scanner.expect(end, ignoreCase)) {
         ignore(scanner, ignore, TextPositionType.SUFFIX);
         return Boolean.TRUE;
       }
-      ignored = ignore(scanner, ignore, TextPositionType.INFIX, true);
-      if (ignored != null) {
-        skipCount++;
-      }
-      boolean separatorFound = scanner.expect(separator);
+      separatorFound = ignoreState.infix(scanner, separator, ignoreCase);
       if (separatorFound) {
-        ignored = ignore(scanner, ignore, TextPositionType.INFIX);
-        if (ignored != null) {
-          skipCount++;
-        }
       } else {
         if (skipCount == 0) {
-          scanner.addError(
-              "Neither found end '" + end + "' nor separator '" + separator + "' nor ignored chars " + ignore);
+          scanner.addError("Neither found end '" + end + "' nor separator '" + separator + "' nor ignored chars " + ignore);
         } else {
           scanner.addError("Neither found end '" + end + "' nor separator '" + separator);
           result = Boolean.FALSE;
@@ -76,6 +65,7 @@ public class CharScannerParserIgnoreBlock extends AbstractCharScannerParser<Bool
         return result;
       }
     }
+    ignoreState.suffix(scanner);
     if (result != Boolean.TRUE) {
       scanner.addError("Reached end of stream wihout finding expected end '" + end + "'");
     }

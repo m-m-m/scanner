@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import io.github.mmm.base.exception.ObjectNotFoundException;
 import io.github.mmm.base.filter.CharFilter;
 import io.github.mmm.base.number.NumberType;
 import io.github.mmm.base.qname.PackageName;
@@ -16,16 +17,17 @@ import io.github.mmm.scanner.CharStreamScanner;
 import io.github.mmm.scanner.number.CharScannerRadixHandler;
 import io.github.mmm.scanner.number.CharScannerRadixMode;
 import io.github.mmm.scanner.parser.impl.CharScannerParserBlock;
+import io.github.mmm.scanner.parser.impl.CharScannerParserBlockIgnore;
 import io.github.mmm.scanner.parser.impl.CharScannerParserChoice;
 import io.github.mmm.scanner.parser.impl.CharScannerParserChoiceIgnore;
 import io.github.mmm.scanner.parser.impl.CharScannerParserChoiceKeyword;
 import io.github.mmm.scanner.parser.impl.CharScannerParserEnum;
 import io.github.mmm.scanner.parser.impl.CharScannerParserFlag;
 import io.github.mmm.scanner.parser.impl.CharScannerParserIdentifier;
-import io.github.mmm.scanner.parser.impl.CharScannerParserIgnoreBlock;
 import io.github.mmm.scanner.parser.impl.CharScannerParserIgnoreChars;
 import io.github.mmm.scanner.parser.impl.CharScannerParserIgnoreKeyword;
 import io.github.mmm.scanner.parser.impl.CharScannerParserList;
+import io.github.mmm.scanner.parser.impl.CharScannerParserListIgnore;
 import io.github.mmm.scanner.parser.impl.CharScannerParserNumber;
 import io.github.mmm.scanner.parser.impl.CharScannerParserPackageName;
 import io.github.mmm.scanner.parser.impl.CharScannerParserRequired;
@@ -74,8 +76,23 @@ public interface CharScannerParser<T> {
   /// @see #parse(CharStreamScanner)
   T doParse(CharStreamScanner scanner);
 
-  /// @return `true` if this is an [ignoring parser][CharScannerParserIgnoreChars], `false` otherwise. An ignoring parser will simply ignore and skip specific
-  ///         characters from the [CharStreamScanner] and will always return `null` from [#parse(CharStreamScanner)].
+  /// Like [#doParse(CharStreamScanner)] but will throw [ObjectNotFoundException] if nothing was parsed instead of returning `null`.
+  ///
+  /// @param scanner the [CharStreamScanner] to read from.
+  /// @return the parsed value.
+  /// @see #doParse(CharStreamScanner)
+  default T doParseRequired(CharStreamScanner scanner) {
+
+    T result = doParse(scanner);
+    if (result == null) {
+      throw new ObjectNotFoundException(toString());
+    }
+    return result;
+  }
+
+  /// @return `true` if this is an ignoring parser, `false` otherwise. If this method returns `true` it must not necessarily be an instance of
+  ///         [CharScannerParserIgnore].
+  /// @see CharScannerParserIgnore
   default boolean isIgnore() {
 
     return false;
@@ -101,7 +118,18 @@ public interface CharScannerParser<T> {
   /// @return the new [CharScannerParser].
   static <T> CharScannerParser<T> ofOptions(Class<T> type, boolean ignoreCase, Map<String, T> options) {
 
-    return new CharScannerParserEnum<>(type, ignoreCase, options);
+    return ofOptions(type.getSimpleName(), type, ignoreCase, options);
+  }
+
+  /// @param <T> type of the [parsed value][#parse(CharStreamScanner)].
+  /// @param name the [parser-name][#getName()].
+  /// @param type the option value [Class].
+  /// @param ignoreCase - `true` to ignore the case, `false` otherwise.
+  /// @param options the [Map] from payload keywords to parsed values.
+  /// @return the new [CharScannerParser].
+  static <T> CharScannerParser<T> ofOptions(String name, Class<T> type, boolean ignoreCase, Map<String, T> options) {
+
+    return new CharScannerParserEnum<>(name, type, ignoreCase, options);
   }
 
   /// @param keyword the expected payload keyword.
@@ -118,7 +146,7 @@ public interface CharScannerParser<T> {
   /// @see #ofFlag(String, boolean)
   static CharScannerParser<String> ofKeyword(String keyword, boolean ignoreCase) {
 
-    return new CharScannerParserEnum<>(String.class, ignoreCase, Map.of(keyword, keyword));
+    return new CharScannerParserEnum<>(keyword, String.class, ignoreCase, Map.of(keyword, keyword));
   }
 
   /// @param <T> type of the [parsed value][#parse(CharStreamScanner)].
@@ -131,7 +159,7 @@ public interface CharScannerParser<T> {
     Objects.requireNonNull(value);
     @SuppressWarnings({ "rawtypes", "unchecked" })
     Class<T> type = (Class) value.getClass();
-    return new CharScannerParserEnum<>(type, ignoreCase, Map.of(keyword, value));
+    return new CharScannerParserEnum<>(keyword, type, ignoreCase, Map.of(keyword, value));
   }
 
   /// @param name the [parser-name][#getName()].
@@ -292,8 +320,7 @@ public interface CharScannerParser<T> {
 
   /// @param keyword the optional keyword.
   /// @param ignoreCase - `true` to ignore the case, `false` otherwise.
-  /// @return the new [CharScannerParser] returning `true` if the `keyword` was found. Otherwise the parser returns `null` due to its contract since nothing was
-  ///         consumed.
+  /// @return the new [CharScannerParser] returning `true` if the `keyword` was found and `false` otherwise (not `null` even though nothing was consumed!).
   /// @see #ofKeyword(String, boolean)
   /// @see #ofIgnoreKeyword(String, boolean)
   static CharScannerParser<Boolean> ofFlag(String keyword, boolean ignoreCase) {
@@ -311,6 +338,18 @@ public interface CharScannerParser<T> {
   static CharScannerParserIgnore ofIgnoreKeyword(String keyword, boolean ignoreCase) {
 
     return new CharScannerParserIgnoreKeyword(keyword, ignoreCase);
+  }
+
+  /// @param keyword the optional keyword.
+  /// @param ignoreCase - `true` to ignore the case, `false` otherwise.
+  /// @return the new [CharScannerParserIgnore] returning `true` if the `keyword` was found. Otherwise the parser returns `null` due to its contract since
+  ///         nothing was consumed. This is very similar to [#ofFlag(String)] but when used as first child of a sequence its [Boolean] result will not be
+  ///         included in the arguments passed to the factory.
+  /// @see #ofKeyword(String, boolean)
+  /// @see #ofFlag(String)
+  static CharScannerParser<Boolean> ofRequiredKeyword(String keyword, boolean ignoreCase) {
+
+    return ofRequired(ofIgnoreKeyword(keyword, ignoreCase));
   }
 
   /// @return the new [CharScannerParserIgnore] ignoring whitespaces.
@@ -339,7 +378,7 @@ public interface CharScannerParser<T> {
   /// @return the new [CharScannerParserIgnore].
   static CharScannerParserIgnore ofIgnoreBlock(String name, CharScannerBlockSyntax blockSyntax) {
 
-    return new CharScannerParserIgnoreBlock(name, blockSyntax);
+    return new CharScannerParserBlockIgnore(name, blockSyntax);
   }
 
   /// @param <T> type of the [parsed value][#parse(CharStreamScanner)].
@@ -495,7 +534,7 @@ public interface CharScannerParser<T> {
   /// @param blockSyntax the [CharScannerBlockSyntax].
   /// @param child the [CharScannerParser] to parse a single item of the list.
   /// @return the new [CharScannerParserIgnore].
-  static <T> CharScannerParser<List<T>> ofList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<? extends T> child) {
+  static <T> CharScannerParser<List<T>> ofList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<T> child) {
 
     return ofList(name, blockSyntax, child, 0);
   }
@@ -506,7 +545,7 @@ public interface CharScannerParser<T> {
   /// @param child the [CharScannerParser] to parse a single item of the list.
   /// @param min the minimum required list items.
   /// @return the new [CharScannerParser].
-  static <T> CharScannerParser<List<T>> ofList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<? extends T> child, int min) {
+  static <T> CharScannerParser<List<T>> ofList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<T> child, int min) {
 
     return ofList(name, blockSyntax, child, min, DEFAULT_MAX);
   }
@@ -518,9 +557,40 @@ public interface CharScannerParser<T> {
   /// @param min the minimum required list items.
   /// @param max the maximum allowed list items.
   /// @return the new [CharScannerParser].
-  static <T> CharScannerParser<List<T>> ofList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<? extends T> child, int min, int max) {
+  static <T> CharScannerParser<List<T>> ofList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParser<T> child, int min, int max) {
 
     return new CharScannerParserList<>(name, blockSyntax, child, min, max);
+  }
+
+  /// @param name the [parser-name][#getName()].
+  /// @param blockSyntax the [CharScannerBlockSyntax].
+  /// @param child the [CharScannerParserIgnore] to parse a single item of the list.
+  /// @return the new [CharScannerParserIgnore].
+  static CharScannerParserIgnore ofIgnoreList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParserIgnore child) {
+
+    return ofIgnoreList(name, blockSyntax, child, 0);
+  }
+
+  /// @param name the [parser-name][#getName()].
+  /// @param blockSyntax the [CharScannerBlockSyntax].
+  /// @param child the [CharScannerParserIgnore] to parse a single item of the list.
+  /// @param min the minimum required list items.
+  /// @return the new [CharScannerParserIgnore].
+  static CharScannerParserIgnore ofIgnoreList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParserIgnore child, int min) {
+
+    return ofIgnoreList(name, blockSyntax, child, 0, DEFAULT_MAX);
+  }
+
+  /// @param <T> type of the parsed list items.
+  /// @param name the [parser-name][#getName()].
+  /// @param blockSyntax the [CharScannerBlockSyntax].
+  /// @param child the [CharScannerParserIgnore] to parse a single item of the list.
+  /// @param min the minimum required list items.
+  /// @param max the maximum allowed list items.
+  /// @return the new [CharScannerParser].
+  static <T> CharScannerParserIgnore ofIgnoreList(String name, CharScannerBlockSyntax blockSyntax, CharScannerParserIgnore child, int min, int max) {
+
+    return new CharScannerParserListIgnore(name, blockSyntax, child, min, max);
   }
 
   /// @param name the [parser-name][#getName()].

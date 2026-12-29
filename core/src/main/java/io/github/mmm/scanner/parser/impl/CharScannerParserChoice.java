@@ -30,7 +30,7 @@ public class CharScannerParserChoice<T> extends AbstractCharScannerParserChildLi
   public T doParse(CharStreamScanner scanner) {
 
     for (CharScannerParser<? extends T> option : this.children) {
-      T result = option.parse(scanner);
+      T result = option.doParse(scanner);
       if (result != null) {
         return result;
       }

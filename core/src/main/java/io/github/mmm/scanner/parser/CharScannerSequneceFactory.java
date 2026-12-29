@@ -5,7 +5,8 @@ import java.util.List;
 
 import io.github.mmm.scanner.CharStreamScanner;
 
-/// Interface for a factory used to [create][#create(List, Object)] a specific AST node.
+/// Interface for a factory used to [create][#create(List, Object)] a specific AST node. **ATTENTION:** Also study the documentation of
+/// [CharScannerParserIgnore] before designing your parsers and implementing this interface.
 ///
 /// @param <T> type of the object to [create][#create(List, Object)].
 /// @param <A> type of the arguments. Use [Void] for none.

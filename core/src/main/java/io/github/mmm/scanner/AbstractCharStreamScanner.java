@@ -250,7 +250,9 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
     return codePoint;
   }
 
-  private int getCharCount(int codePoint) {
+  /// @param codePoint the [code-point][String#codePointAt(int)] to handle.
+  /// @return the number of bytes of the given `codePoint`.
+  protected int getCharCount(int codePoint) {
 
     if (codePoint >= 0x010000) {
       return 2;
@@ -1152,8 +1154,7 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
   @Override
   public Double readDouble(CharScannerRadixHandler radixMode) {
 
-    CharScannerNumberParserFloatingPoint<Double> numberParser = new CharScannerNumberParserFloatingPoint<>(radixMode,
-        NumberType.DOUBLE);
+    CharScannerNumberParserFloatingPoint<Double> numberParser = new CharScannerNumberParserFloatingPoint<>(radixMode, NumberType.DOUBLE);
     readNumber(numberParser);
     return numberParser.asDouble();
   }
@@ -1161,8 +1162,7 @@ public abstract class AbstractCharStreamScanner extends AbstractAttributeContext
   @Override
   public Float readFloat(CharScannerRadixHandler radixMode) {
 
-    CharScannerNumberParserFloatingPoint<Float> numberParser = new CharScannerNumberParserFloatingPoint<>(radixMode,
-        NumberType.FLOAT);
+    CharScannerNumberParserFloatingPoint<Float> numberParser = new CharScannerNumberParserFloatingPoint<>(radixMode, NumberType.FLOAT);
     readNumber(numberParser);
     return numberParser.asFloat();
   }

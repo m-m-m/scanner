@@ -2,11 +2,14 @@
  * http://www.apache.org/licenses/LICENSE-2.0 */
 package io.github.mmm.scanner;
 
+import java.math.BigDecimal;
+
 import io.github.mmm.base.context.AttributeContext;
 import io.github.mmm.base.filter.CharFilter;
 import io.github.mmm.base.text.TextFormatMessageType;
 import io.github.mmm.base.text.TextFormatProcessor;
 import io.github.mmm.scanner.number.CharScannerNumberParser;
+import io.github.mmm.scanner.number.CharScannerNumberParserString;
 import io.github.mmm.scanner.number.CharScannerRadixHandler;
 import io.github.mmm.scanner.number.CharScannerRadixMode;
 
@@ -426,6 +429,21 @@ public interface CharStreamScanner extends TextFormatProcessor, AutoCloseable, A
    */
   void readNumber(CharScannerNumberParser numberParser);
 
+  /// @return the parsed number or `null` if no number was found.
+  default Number readNumber() {
+
+    return readNumber(false);
+  }
+
+  /// @param useDouble - `true` to return [Double] for decimal numbers, `false` to return [BigDecimal].
+  /// @return the parsed number or `null` if no number was found.
+  default Number readNumber(boolean useDouble) {
+
+    CharScannerNumberParserString parser = new CharScannerNumberParserString(CharScannerRadixMode.ALL, true, true, "_", true);
+    readNumber(parser);
+    return parser.asNumber(useDouble);
+  }
+
   /**
    * This method reads the double value (decimal number) starting at the current position by reading as many matching characters as available and returns its
    * {@link Double#parseDouble(String) parsed} value. <br>
@@ -649,7 +667,7 @@ public interface CharStreamScanner extends TextFormatProcessor, AutoCloseable, A
    */
   default boolean expect(String expected) {
 
-    return expect(expected, false, false, 0);
+    return expect(expected, false);
   }
 
   /**
@@ -666,7 +684,45 @@ public interface CharStreamScanner extends TextFormatProcessor, AutoCloseable, A
    */
   default boolean expect(String expected, boolean ignoreCase) {
 
-    return expect(expected, ignoreCase, false, 0);
+    return expect(expected, ignoreCase, CharFilter.ANY);
+  }
+
+  /**
+   * This method determines if the given {@code expected} {@link String} is completely present at the current position. It will only {@link #next() consume}
+   * characters and change the state if {@code lookahead} is {@code false} and the {@code expected} {@link String} was found (entirely).<br>
+   * <b>Attention:</b><br>
+   * This method requires lookahead. For implementations that are backed by an underlying stream (or reader) the {@link String#length() length} of the expected
+   * {@link String} shall not exceed the available lookahead size (buffer capacity given at construction time). Otherwise the method may fail.
+   *
+   * @param expected the expected {@link String} to search for.
+   * @param ignoreCase - if {@code true} the case of the characters is ignored when compared, {@code false} otherwise.
+   * @param endFilter the {@link CharFilter} that needs to {@link CharFilter#accept(int) accept} the next character (if available) after `expected` in order to
+   *        match. Useful to
+   * @return {@code true} if the {@code expected} string was successfully found, {@code false} otherwise.
+   */
+  default boolean expect(String expected, boolean ignoreCase, CharFilter endFilter) {
+
+    return expect(expected, ignoreCase, endFilter, false, 0);
+  }
+
+  /**
+   * This method determines if the given {@code expected} {@link String} is completely present at the current position. It will only {@link #next() consume}
+   * characters and change the state if {@code lookahead} is {@code false} and the {@code expected} {@link String} was found (entirely).<br>
+   * <b>Attention:</b><br>
+   * This method requires lookahead. For implementations that are backed by an underlying stream (or reader) the {@link String#length() length} of the expected
+   * {@link String} shall not exceed the available lookahead size (buffer capacity given at construction time). Otherwise the method may fail.
+   *
+   * @param expected the expected {@link String} to search for.
+   * @param ignoreCase - if {@code true} the case of the characters is ignored when compared, {@code false} otherwise.
+   * @param endFilter the {@link CharFilter} that needs to {@link CharFilter#accept(int) accept} the next character (if available) after `expected` in order to
+   *        match. Useful to
+   * @param lookahead - if {@code true} the state of the scanner remains unchanged even if the expected {@link String} has been found, {@code false} otherwise
+   *        (expected {@link String} is consumed on match).
+   * @return {@code true} if the {@code expected} string was successfully found, {@code false} otherwise.
+   */
+  default boolean expect(String expected, boolean ignoreCase, CharFilter endFilter, boolean lookahead) {
+
+    return expect(expected, ignoreCase, endFilter, lookahead, 0);
   }
 
   /**
@@ -703,7 +759,30 @@ public interface CharStreamScanner extends TextFormatProcessor, AutoCloseable, A
    *        skipped} together with the expected {@link String}.
    * @return {@code true} if the {@code expected} string was successfully found, {@code false} otherwise.
    */
-  boolean expect(String expected, boolean ignoreCase, boolean lookahead, int offset);
+  default boolean expect(String expected, boolean ignoreCase, boolean lookahead, int offset) {
+
+    return expect(expected, ignoreCase, CharFilter.ANY, lookahead, offset);
+  }
+
+  /**
+   * This method determines if the given {@code expected} {@link String} is completely present at the current position. It will only {@link #next() consume}
+   * characters and change the state if {@code lookahead} is {@code false} and the {@code expected} {@link String} was found (entirely).<br>
+   * <b>Attention:</b><br>
+   * This method requires lookahead. For implementations that are backed by an underlying stream (or reader) the {@link String#length() length} of the expected
+   * {@link String} shall not exceed the available lookahead size (buffer capacity given at construction time). Otherwise the method may fail.
+   *
+   * @param expected the expected {@link String} to search for.
+   * @param ignoreCase - if {@code true} the case of the characters is ignored when compared, {@code false} otherwise.
+   * @param endFilter the {@link CharFilter} that needs to {@link CharFilter#accept(int) accept} the next character (if available) after `expected` in order to
+   *        match. Useful to
+   * @param lookahead - if {@code true} the state of the scanner remains unchanged even if the expected {@link String} has been found, {@code false} otherwise
+   *        (expected {@link String} is consumed on match).
+   * @param offset the number of characters that have already been {@link #peek(int) peeked} and after which the given {@link String} is expected. Will
+   *        typically be {@code 0}. If {@code lookahead} is {@code false} and the expected {@link String} was found these characters will be {@link #skip(int)
+   *        skipped} together with the expected {@link String}.
+   * @return {@code true} if the {@code expected} string was successfully found, {@code false} otherwise.
+   */
+  boolean expect(String expected, boolean ignoreCase, CharFilter endFilter, boolean lookahead, int offset);
 
   /**
    * This method determines if the given {@code expected} {@link String} is completely present at the current position. It will only {@link #next() consume}

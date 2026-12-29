@@ -69,7 +69,7 @@ public class CharScannerNumberParserInteger<N extends Number> extends CharScanne
   }
 
   @Override
-  protected boolean isDecimal() {
+  protected boolean isAcceptDecimal() {
 
     return false;
   }

@@ -9,9 +9,8 @@ import io.github.mmm.base.filter.CharFilter;
 import io.github.mmm.base.io.ReaderHelper;
 import io.github.mmm.base.text.TextFormatMessageHandler;
 
-/// Implementation of [CharStreamScanner] that adapts a [Reader] to read and parse textual data. Unlike
-/// [CharStreamScanner] it allows to parse very long textual data without reading it entirely into the heap memory as a
-/// [String].
+/// Implementation of [CharStreamScanner] that adapts a [Reader] to read and parse textual data. Unlike [CharStreamScanner] it allows to parse very long textual
+/// data without reading it entirely into the heap memory as a [String].
 ///
 /// @since 1.0.0
 public class CharReaderScanner extends AbstractCharStreamScanner {
@@ -330,7 +329,7 @@ public class CharReaderScanner extends AbstractCharStreamScanner {
   }
 
   @Override
-  public boolean expect(String expected, boolean ignoreCase, boolean lookahead, int off) {
+  public boolean expect(String expected, boolean ignoreCase, CharFilter endFilter, boolean lookahead, int off) {
 
     int expectedLength = expected.length();
     if (expectedLength == 0) {
@@ -374,6 +373,12 @@ public class CharReaderScanner extends AbstractCharStreamScanner {
         myLimit = this.lookaheadLimit;
       }
     }
+    if (myOffset < myLimit) {
+      int cp = myBuffer.codePointAt(myOffset);
+      if (!endFilter.accept(cp)) {
+        return false;
+      }
+    }
     if (!lookahead) {
       if (myBuffer == this.lookaheadBuffer) {
         shiftLookahead();
@@ -393,8 +398,7 @@ public class CharReaderScanner extends AbstractCharStreamScanner {
 
   private void throwLookaheadError(int length) {
 
-    throw new IllegalArgumentException(
-        "Lookahead size of " + length + " characters exceeds the configured buffer size of " + this.charBuffer.length);
+    throw new IllegalArgumentException("Lookahead size of " + length + " characters exceeds the configured buffer size of " + this.charBuffer.length);
   }
 
   @Override

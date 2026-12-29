@@ -19,8 +19,8 @@ public class CharScannerParserRequired<T> extends AbstractCharScannerParser<T> {
 
   private CharScannerParserRequired(CharScannerParser<T> delegate) {
 
-    super(delegate.toString());
     this.delegate = delegate;
+    super(delegate.toString());
   }
 
   @Override
@@ -31,6 +31,12 @@ public class CharScannerParserRequired<T> extends AbstractCharScannerParser<T> {
       throw new ObjectNotFoundException(toString());
     }
     return result;
+  }
+
+  /// @return the delegate.
+  public CharScannerParser<T> getDelegate() {
+
+    return this.delegate;
   }
 
   /// @param <T> type of the value to parse.

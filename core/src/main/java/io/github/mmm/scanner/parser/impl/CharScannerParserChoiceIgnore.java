@@ -31,7 +31,7 @@ public class CharScannerParserChoiceIgnore extends AbstractCharScannerParserChil
   public Boolean doParse(CharStreamScanner scanner) {
 
     for (CharScannerParserIgnore option : this.children) {
-      Boolean result = option.parse(scanner);
+      Boolean result = option.doParse(scanner);
       if (result != null) {
         return result;
       }

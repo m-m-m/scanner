@@ -694,7 +694,7 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   @Test
-  void testExpectPositive() {
+  void testExpectUnsafePositive() {
 
     // arrange
     String start = "hello ";
@@ -713,7 +713,35 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
   }
 
   @Test
-  void testExpectStrict() {
+  void testExpectUnsafeAndOne() {
+
+    // arrange
+    String string = "public static final String foo;";
+    // act
+    CharStreamScanner scanner = scanner(string);
+    // assert
+    assertThat(scanner.expectUnsafe("public", false)).isTrue();
+    assertThat(scanner.expectOne('$')).isFalse();
+    assertThat(scanner.expectOne(' ')).isTrue();
+    assertThat(scanner.expectUnsafe("StATiC", true)).isTrue();
+    assertThat(scanner.expectOne(' ')).isTrue();
+    assertThat(scanner.expectUnsafe("FINAL", false)).isFalse();
+    assertThat(scanner.expectUnsafe("FINAL", true)).isTrue();
+    assertThat(scanner.expectOne(' ')).isTrue();
+    assertThat(scanner.expectUnsafe("string", false)).isFalse();
+    assertThat(scanner.expectUnsafe("String", false)).isTrue();
+    assertThat(scanner.next()).isEqualTo(' ');
+    assertThat(scanner.expectUnsafe("banana", true)).isFalse();
+    assertThat(scanner.expectUnsafe("foo", false)).isTrue();
+    assertThat(scanner.next()).isEqualTo(';');
+    assertThat(scanner.hasNext()).isFalse();
+    assertThat(scanner.getPosition()).isEqualTo(31);
+    assertThat(scanner.getColumn()).isEqualTo(32);
+    assertThat(scanner.getLine()).isEqualTo(1);
+  }
+
+  @Test
+  void testExpect() {
 
     // arrange
     String string = "Hello World!";
@@ -733,6 +761,27 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
     assertThat(scanner.getColumn()).isEqualTo(13);
     assertThat(scanner.getLine()).isEqualTo(1);
     assertThat(scanner.hasNext()).isFalse();
+  }
+
+  @Test
+  void testExpectWholeWorld() {
+
+    // arrange
+    String start = "OR";
+    String middle = "DER";
+    String end = " BY";
+    CharFilter endFilter = CharFilter.LATIN_LETTER.negate(); // ensure no letter after expected string
+    // act
+    CharStreamScanner scanner = scanner(start + middle + end, true);
+    // assert
+    assertThat(scanner.expect(start, true, endFilter)).isFalse();
+    assertThat(scanner.getPosition()).isEqualTo(0);
+    assertThat(scanner.getColumn()).isEqualTo(1);
+    assertThat(scanner.getLine()).isEqualTo(1);
+    assertThat(scanner.expect(start + middle, true, endFilter)).isTrue();
+    assertThat(scanner.getPosition()).isEqualTo(5);
+    assertThat(scanner.getColumn()).isEqualTo(6);
+    assertThat(scanner.getLine()).isEqualTo(1);
   }
 
   @Test
@@ -942,34 +991,6 @@ public abstract class AbstractCharStreamScannerTest extends Assertions {
 
     assertThat(scanner.peek()).isEqualTo(CharStreamScanner.EOS);
     assertThat(scanner.next()).isEqualTo(CharStreamScanner.EOS);
-  }
-
-  @Test
-  void testExpect() {
-
-    // arrange
-    String string = "public static final String foo;";
-    // act
-    CharStreamScanner scanner = scanner(string);
-    // assert
-    assertThat(scanner.expectUnsafe("public", false)).isTrue();
-    assertThat(scanner.expectOne('$')).isFalse();
-    assertThat(scanner.expectOne(' ')).isTrue();
-    assertThat(scanner.expectUnsafe("StATiC", true)).isTrue();
-    assertThat(scanner.expectOne(' ')).isTrue();
-    assertThat(scanner.expectUnsafe("FINAL", false)).isFalse();
-    assertThat(scanner.expectUnsafe("FINAL", true)).isTrue();
-    assertThat(scanner.expectOne(' ')).isTrue();
-    assertThat(scanner.expectUnsafe("string", false)).isFalse();
-    assertThat(scanner.expectUnsafe("String", false)).isTrue();
-    assertThat(scanner.next()).isEqualTo(' ');
-    assertThat(scanner.expectUnsafe("banana", true)).isFalse();
-    assertThat(scanner.expectUnsafe("foo", false)).isTrue();
-    assertThat(scanner.next()).isEqualTo(';');
-    assertThat(scanner.hasNext()).isFalse();
-    assertThat(scanner.getPosition()).isEqualTo(31);
-    assertThat(scanner.getColumn()).isEqualTo(32);
-    assertThat(scanner.getLine()).isEqualTo(1);
   }
 
   @Test

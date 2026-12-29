@@ -94,7 +94,7 @@ public class CharScannerNumberParserFloatingPoint<N extends Number> extends Char
   }
 
   @Override
-  protected boolean isDecimal() {
+  protected boolean isAcceptDecimal() {
 
     return true;
   }

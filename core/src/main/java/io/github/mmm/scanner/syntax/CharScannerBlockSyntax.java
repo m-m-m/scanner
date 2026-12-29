@@ -4,8 +4,7 @@ package io.github.mmm.scanner.syntax;
 
 import java.util.Objects;
 
-/// [Record] for a block syntax. A block is something like a quotation or brackets that is enclosed with a
-/// [start][#start()] and an [end][#end()]. Examples:
+/// [Record] for a block syntax. A block is something like a quotation or brackets that is enclosed with a [start][#start()] and an [end][#end()]. Examples:
 /// * `"ab\"c"`: Double quote syntax with [start][#start()]=[end][#end()]=`"` and [escape][#escape()]=`\`.
 /// * `'ab\'c'`: Single quote syntax with [start][#start()]=[end][#end()]=`'` and [escape][#escape()]=`\`.
 /// * `\[1,2\]`: Square brackets with [start][#start()]=`\[` and [end][#end()]=`\]`.
@@ -14,24 +13,22 @@ import java.util.Objects;
 /// @param start the [String] used to start the block.
 /// @param end the [String] used to end the block.
 /// @param escape the [CharScannerMapperEscape] or `null` for no escaping.
-/// @param separator the [String] to separate list items occurring between [start][#start()] and [end][#end()] (e.g. ","
-///        or ";"). For example [#PARANTHESIS].[withSeparator(",")][#withSeparator(String)] specifies a list of
-///        parameters separated by comma and enclosed with parenthesis such as `"(1,2)"`.
-/// @param separatorLazy `true` for treating the separator lazy, `false` otherwise. A lazy [separator][#separator()] is a
-///        trailing one added after the last item and the [end][#end()] so if `true` e.g. `"(a,b,)"` is the same as
-///        `(a,b)`).
-/// @param quoteEscape `true` for simple _quote escaping_, `false` otherwise. If both [#start()] and [#end()] are equal
-///        and have just a single [coide-point][String#codePointAt(int)] (quote) then this flag may be `true` allowing a
-///        double occurrence of that code-point to be an escape syntax for it. E.g. for a single-quote with quote
-///        escaping the string `'a''b'` will be parsed as `a'b`.
-/// @param ignore the [CharScannerIgnoreSyntax] that ignores characters (e.g. whitespace) at the
-///        [start][CharScannerIgnoreSyntax#prefix()] or [end][CharScannerIgnoreSyntax#suffix()] of this block as well as
-///        [between items][CharScannerIgnoreSyntax#infix()]. Will be `null` to disable ignoring. Please note that a block
-///        parser cannot distinguish between an [infix][CharScannerIgnoreSyntax#infix()] and the
+/// @param separator the [String] to separate list items occurring between [start][#start()] and [end][#end()] (e.g. "," or ";"). For example
+///        [#PARANTHESIS].[withSeparator(",")][#withSeparator(String)] specifies a list of parameters separated by comma and enclosed with parenthesis such as
+///        `"(1,2)"`.
+/// @param separatorLazy `true` for treating the separator lazy, `false` otherwise. A lazy [separator][#separator()] is a trailing one added after the last item
+///        and the [end][#end()] so if `true` e.g. `"(a,b,)"` is the same as `(a,b)`).
+/// @param quoteEscape `true` for simple _quote escaping_, `false` otherwise. If both [#start()] and [#end()] are equal and have just a single
+///        [coide-point][String#codePointAt(int)] (quote) then this flag may be `true` allowing a double occurrence of that code-point to be an escape syntax for
+///        it. E.g. for a single-quote with quote escaping the string `'a''b'` will be parsed as `a'b`.
+/// @param ignoreCase `true` for case-insensitive handling of [#start()], [#end()], and [#separator()], `false` otherwise (case-sensitive, default).
+/// @param ignore the [CharScannerIgnoreSyntax] that ignores characters (e.g. whitespace) at the [start][CharScannerIgnoreSyntax#prefix()] or
+///        [end][CharScannerIgnoreSyntax#suffix()] of this block as well as [between items][CharScannerIgnoreSyntax#infix()]. Will be `null` to disable ignoring.
+///        Please note that a block parser cannot distinguish between an [infix][CharScannerIgnoreSyntax#infix()] and the
 ///        [suffix][CharScannerIgnoreSyntax#suffix()] if [end][#end()] is empty.
 /// @since 1.0.0
-public record CharScannerBlockSyntax(String start, String end, CharScannerMapperEscape escape, String separator,
-    boolean separatorLazy, boolean quoteEscape, CharScannerIgnoreSyntax ignore) {
+public record CharScannerBlockSyntax(String start, String end, CharScannerMapperEscape escape, String separator, boolean separatorLazy, boolean quoteEscape,
+    boolean ignoreCase, CharScannerIgnoreSyntax ignore) {
 
   /// Double quotes.
   public static final CharScannerBlockSyntax DOUBLE_QUOTES = new CharScannerBlockSyntax("\"");
@@ -100,7 +97,7 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
   /// @param quoteEscape the [#quoteEscape()].
   public CharScannerBlockSyntax(String startAndEnd, boolean quoteEscape) {
 
-    this(startAndEnd, startAndEnd, null, "", false, quoteEscape, null);
+    this(startAndEnd, startAndEnd, null, "", false, quoteEscape, false, null);
   }
 
   /// The constructor
@@ -109,7 +106,7 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
   /// @param end [#end()].
   public CharScannerBlockSyntax(String start, String end) {
 
-    this(start, end, null, "", false, false, null);
+    this(start, end, null, "", false, false, false, null);
   }
 
   /// The quotation constructor
@@ -118,7 +115,7 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
   /// @param escape [#escape()].
   public CharScannerBlockSyntax(String startAndEnd, CharScannerMapperEscape escape) {
 
-    this(startAndEnd, startAndEnd, escape, "", false, false, null);
+    this(startAndEnd, startAndEnd, escape, "", false, false, false, null);
   }
 
   /// @param newEscape new value of [#escape()].
@@ -128,8 +125,7 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
     if (Objects.equals(newEscape, this.escape)) {
       return this;
     }
-    return new CharScannerBlockSyntax(this.start, this.end, newEscape, this.separator, this.separatorLazy,
-        this.quoteEscape, this.ignore);
+    return new CharScannerBlockSyntax(this.start, this.end, newEscape, this.separator, this.separatorLazy, this.quoteEscape, this.ignoreCase, this.ignore);
   }
 
   /// @param newSeparatorLazy new value of [#separatorLazy()].
@@ -139,8 +135,7 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
     if (newSeparatorLazy == this.separatorLazy) {
       return this;
     }
-    return new CharScannerBlockSyntax(this.start, this.end, this.escape, this.separator, newSeparatorLazy,
-        this.quoteEscape, this.ignore);
+    return new CharScannerBlockSyntax(this.start, this.end, this.escape, this.separator, newSeparatorLazy, this.quoteEscape, this.ignoreCase, this.ignore);
   }
 
   /// @param newSeparator new value of [#separator()].
@@ -150,8 +145,7 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
     if (Objects.equals(newSeparator, this.separator)) {
       return this;
     }
-    return new CharScannerBlockSyntax(this.start, this.end, this.escape, newSeparator, this.separatorLazy,
-        this.quoteEscape, this.ignore);
+    return new CharScannerBlockSyntax(this.start, this.end, this.escape, newSeparator, this.separatorLazy, this.quoteEscape, this.ignoreCase, this.ignore);
   }
 
   /// @param newQuoteEscape new value of [#quoteEscape()].
@@ -161,8 +155,23 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
     if (newQuoteEscape == this.quoteEscape) {
       return this;
     }
-    return new CharScannerBlockSyntax(this.start, this.end, this.escape, this.separator, this.separatorLazy,
-        newQuoteEscape, this.ignore);
+    return new CharScannerBlockSyntax(this.start, this.end, this.escape, this.separator, this.separatorLazy, newQuoteEscape, this.ignoreCase, this.ignore);
+  }
+
+  /// @return the new [CharScannerBlockSyntax].
+  public CharScannerBlockSyntax withIgnoreCase() {
+
+    return withIgnoreCase(true);
+  }
+
+  /// @param newIgnoreCase new value of [#ignoreCase()].
+  /// @return the new [CharScannerBlockSyntax].
+  public CharScannerBlockSyntax withIgnoreCase(boolean newIgnoreCase) {
+
+    if (newIgnoreCase == this.ignoreCase) {
+      return this;
+    }
+    return new CharScannerBlockSyntax(this.start, this.end, this.escape, this.separator, this.separatorLazy, this.quoteEscape, newIgnoreCase, this.ignore);
   }
 
   /// @param newIgnore new value of [#ignore()].
@@ -172,8 +181,7 @@ public record CharScannerBlockSyntax(String start, String end, CharScannerMapper
     if (Objects.equals(newIgnore, this.ignore)) {
       return this;
     }
-    return new CharScannerBlockSyntax(this.start, this.end, this.escape, this.separator, this.separatorLazy,
-        this.quoteEscape, newIgnore);
+    return new CharScannerBlockSyntax(this.start, this.end, this.escape, this.separator, this.separatorLazy, this.quoteEscape, this.ignoreCase, newIgnore);
   }
 
 }

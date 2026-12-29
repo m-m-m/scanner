@@ -4,7 +4,6 @@ package io.github.mmm.scanner.parser;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.io.StringReader;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
@@ -244,8 +243,7 @@ class CharScannerParserTest extends Assertions {
     // arrange
     CharScannerParser<Integer> parser = CharScannerParser.ofNumber(Integer.class);
     // act & assert
-    assertThat(assertThrows(RuntimeException.class, () -> parser.parse("not-a-number")))
-        .hasMessageContaining("not parsed to the end");
+    assertThat(assertThrows(RuntimeException.class, () -> parser.parse("not-a-number"))).hasMessageContaining("not parsed to the end");
   }
 
   @Test
@@ -254,8 +252,7 @@ class CharScannerParserTest extends Assertions {
     // arrange
     CharScannerParser<Double> parser = CharScannerParser.ofNumber(Double.class);
     // act & assert
-    assertThat(assertThrows(RuntimeException.class, () -> parser.parse("not-a-double")))
-        .hasMessageContaining("not parsed to the end");
+    assertThat(assertThrows(RuntimeException.class, () -> parser.parse("not-a-double"))).hasMessageContaining("not parsed to the end");
   }
 
   @Test
@@ -264,8 +261,7 @@ class CharScannerParserTest extends Assertions {
     // arrange
     CharScannerParser<Long> parser = CharScannerParser.ofNumber(Long.class);
     // act & assert
-    assertThat(assertThrows(RuntimeException.class, () -> parser.parse("999999999999999999999999999999999999999")))
-        .hasMessageContaining("For input string");
+    assertThat(assertThrows(RuntimeException.class, () -> parser.parse("999999999999999999999999999999999999999"))).hasMessageContaining("For input string");
   }
 
   @Test
@@ -308,8 +304,7 @@ class CharScannerParserTest extends Assertions {
   void testBlockEmpty() {
 
     // arrange & act & assert
-    assertThat(assertThrows(IllegalArgumentException.class,
-        () -> CharScannerParser.ofBlock("empty", CharScannerBlockSyntax.EMPTY)))
+    assertThat(assertThrows(IllegalArgumentException.class, () -> CharScannerParser.ofBlock("empty", CharScannerBlockSyntax.EMPTY)))
         .hasMessageContaining("Start and end required");
   }
 
@@ -378,8 +373,7 @@ class CharScannerParserTest extends Assertions {
     // assert
     assertThat(choiceParser.parse("'matched'")).isEqualTo("matched");
     assertThat(choiceParser.parse("\"matched\"")).isEqualTo("matched");
-    assertThat(assertThrows(RuntimeException.class, () -> choiceParser.parse("unmatched")))
-        .hasMessageContaining("not parsed to the end");
+    assertThat(assertThrows(RuntimeException.class, () -> choiceParser.parse("unmatched"))).hasMessageContaining("not parsed to the end");
   }
 
   @Test
@@ -399,8 +393,7 @@ class CharScannerParserTest extends Assertions {
     // arrange
     CharScannerParser<Boolean> flagParser = CharScannerParser.ofFlag("test");
     // act & assert
-    assertThat(assertThrows(RuntimeException.class, () -> flagParser.parse("other")))
-        .hasMessageContaining("not parsed to the end");
+    assertThat(assertThrows(RuntimeException.class, () -> flagParser.parse("other"))).hasMessageContaining("not parsed to the end");
   }
 
   @Test
@@ -442,8 +435,7 @@ class CharScannerParserTest extends Assertions {
     CharScannerParser<String> identifierParser = CharScannerParser.ofIdentifier();
     CharScannerParser<String> requiredParser = CharScannerParser.ofRequired(identifierParser);
     // act & assert
-    assertThat(assertThrows(RuntimeException.class, () -> requiredParser.parse("")))
-        .hasMessageContaining("Required at least 1 character(s)");
+    assertThat(assertThrows(RuntimeException.class, () -> requiredParser.parse(""))).hasMessageContaining("Required at least 1 character(s)");
   }
 
   @Test
@@ -459,7 +451,7 @@ class CharScannerParserTest extends Assertions {
     CharScannerSequneceFactory<FunctionWithFlag, Object, Object> factory = (args, _) -> {
       String name = (String) args.get(0);
       Boolean flag = (Boolean) args.get(1);
-      return new FunctionWithFlag(name, flag != null);
+      return new FunctionWithFlag(name, Boolean.TRUE.equals(flag));
     };
     CharScannerParser<FunctionWithFlag> sequenceParser = CharScannerParser.ofSequence("function-with-flag", List.of(nameParser, flagParser), ignoreSyntax,
         factory);
@@ -497,14 +489,12 @@ class CharScannerParserTest extends Assertions {
 
     // arrange
     CharScannerParser<TestMode> enumParser = CharScannerParser.ofEnum(TestMode.class, true);
-    CharScannerParser<String> optionsParser = CharScannerParser.ofOptions(String.class, true,
-        Map.of("yes", "enabled", "no", "disabled"));
+    CharScannerParser<String> optionsParser = CharScannerParser.ofOptions(String.class, true, Map.of("yes", "enabled", "no", "disabled"));
 
     // act & assert
     assertThat(enumParser.parse("active")).isEqualTo(TestMode.ACTIVE);
     assertThat(enumParser.parse("OFF")).isEqualTo(TestMode.OFF);
-    assertThat(assertThrows(RuntimeException.class, () -> enumParser.parse("unknown")))
-        .hasMessageContaining("not parsed to the end");
+    assertThat(assertThrows(RuntimeException.class, () -> enumParser.parse("unknown"))).hasMessageContaining("not parsed to the end");
     assertThat(optionsParser.parse("YES")).isEqualTo("enabled");
     assertThat(optionsParser.parse("NO")).isEqualTo("disabled");
   }
@@ -513,12 +503,10 @@ class CharScannerParserTest extends Assertions {
   void testChoiceKeywordCaseAndWhitespace() {
 
     // arrange
-    CharScannerIgnoreSyntax ignoreSyntax = CharScannerIgnoreSyntax.ofAll(CharScannerIgnoreMode.OPTIONAL,
-        CharScannerParser.ofIgnoreWhitespaces());
+    CharScannerIgnoreSyntax ignoreSyntax = CharScannerIgnoreSyntax.ofAll(CharScannerIgnoreMode.OPTIONAL, CharScannerParser.ofIgnoreWhitespaces());
     CharScannerParser<Integer> child = CharScannerParser.ofNumber(Integer.class);
-    CharScannerParser<Integer> choiceParser = CharScannerParser.ofChoiceKeyword("choice", Map.of("key", child),
-        CharScannerParser.ofIdentifier(), CaseConversion.LOWER_CASE,
-        CharScannerParser.ofIgnoreWhitespaces(), ignoreSyntax.infix());
+    CharScannerParser<Integer> choiceParser = CharScannerParser.ofChoiceKeyword("choice", Map.of("key", child), CharScannerParser.ofIdentifier(),
+        CaseConversion.LOWER_CASE, CharScannerParser.ofIgnoreWhitespaces(), ignoreSyntax.infix());
 
     // act & assert
     assertThat(choiceParser.parse("KEY   42")).isEqualTo(42);
@@ -532,8 +520,7 @@ class CharScannerParserTest extends Assertions {
     CharScannerParser<String> choiceParser = CharScannerParser.ofChoiceKeyword("choice", Map.of("known", child));
 
     // act & assert
-    assertThat(assertThrows(RuntimeException.class, () -> choiceParser.parse("unknown")))
-        .hasMessageContaining("Unexpected keyword 'unknown'");
+    assertThat(assertThrows(RuntimeException.class, () -> choiceParser.parse("unknown"))).hasMessageContaining("Unexpected keyword 'unknown'");
   }
 
   @Test
@@ -549,8 +536,8 @@ class CharScannerParserTest extends Assertions {
 
     // assert
     assertThat(exactTwo.parse("[1, 2]")).containsExactly(1, 2);
-    assertThat(assertThrows(RuntimeException.class, () -> exactTwo.parse("[1]"))).hasMessageContaining("Range");
-    assertThat(assertThrows(RuntimeException.class, () -> exactTwo.parse("[1, 2, 3]"))).hasMessageContaining("Range");
+    assertThat(assertThrows(RuntimeException.class, () -> exactTwo.parse("[1]"))).hasMessageContaining("in range [2,2]");
+    assertThat(assertThrows(RuntimeException.class, () -> exactTwo.parse("[1, 2, 3]"))).hasMessageContaining("in range [2,2]");
   }
 
   @Test

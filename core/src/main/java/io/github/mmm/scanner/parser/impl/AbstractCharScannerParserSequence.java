@@ -5,7 +5,6 @@ package io.github.mmm.scanner.parser.impl;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.mmm.base.text.TextPositionType;
 import io.github.mmm.scanner.CharStreamScanner;
 import io.github.mmm.scanner.parser.CharScannerParser;
 import io.github.mmm.scanner.syntax.CharScannerIgnoreSyntax;
@@ -33,32 +32,34 @@ public abstract class AbstractCharScannerParserSequence<T, A, P extends CharScan
   @Override
   public T doParse(CharStreamScanner scanner) {
 
-    ignore(scanner, this.ignore, TextPositionType.PREFIX);
+    IgnoreState state = new IgnoreState(this.ignore);
+    state.prefix(scanner);
     List<A> args = null;
     int max = this.children.size() - 1;
-    TextPositionType index = TextPositionType.INFIX;
     for (int i = 0; i <= max; i++) {
       CharScannerParser<? extends A> item = this.children.get(i);
       A arg = item.doParse(scanner);
-      if ((i == 0) && (arg == null)) {
-        return null;
+      if (arg == null) {
+        if (i == 0) {
+          return null;
+        }
+      } else if (arg != Boolean.FALSE) {
+        state.infixToken();
       }
       if (!item.isIgnore()) {
         if (args == null) {
+          if (arg == null) {
+            return null;
+          }
           args = new ArrayList<>(max);
-        }
-        if ((arg == null) && args.isEmpty()) {
-          return null;
         }
         args.add(arg);
       }
-      if (i == max) {
-        index = TextPositionType.SUFFIX;
-      }
-      if ((arg != null) || (index == TextPositionType.SUFFIX)) {
-        ignore(scanner, this.ignore, index);
+      if (arg != Boolean.FALSE) {
+        state.infix(scanner);
       }
     }
+    state.suffix(scanner);
     C context = null;
     if (scanner.hasContext()) {
       context = scanner.getContext();

@@ -16,8 +16,7 @@ public enum CharScannerIgnoreMode {
   /// Use [CharScannerParserIgnore] but ignore result.
   OPTIONAL,
 
-  /// Use [CharScannerParserIgnore] as
-  /// [required][io.github.mmm.scanner.parser.CharScannerParser#ofRequire(io.github.mmm.scanner.parser.CharScannerParser)].
+  /// Use [CharScannerParserIgnore] as [required][io.github.mmm.scanner.parser.CharScannerParser#ofRequired(io.github.mmm.scanner.parser.CharScannerParser)].
   REQUIRED;
 
 }

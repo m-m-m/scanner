@@ -20,12 +20,13 @@ public class CharScannerParserEnum<E> extends AbstractCharScannerParser<E> {
 
   private final boolean ignoreCase;
 
+  /// @param name the [name][#getName()].
   /// @param enumType the [Enum] [Class].
   /// @param ignoreCase - `true` to ignore the case, `false` otherwise.
   /// @param options the [Map] from payload keywords to parsed values.
-  public CharScannerParserEnum(Class<E> enumType, boolean ignoreCase, Map<String, E> options) {
+  public CharScannerParserEnum(String name, Class<E> enumType, boolean ignoreCase, Map<String, E> options) {
 
-    super(enumType.getSimpleName());
+    super(name);
     this.options = options;
     this.ignoreCase = ignoreCase;
   }
@@ -52,6 +53,6 @@ public class CharScannerParserEnum<E> extends AbstractCharScannerParser<E> {
     for (E e : constants) {
       options.put(e.toString(), e);
     }
-    return new CharScannerParserEnum<>(enumType, ignoreCase, options);
+    return new CharScannerParserEnum<>(enumType.getSimpleName(), enumType, ignoreCase, options);
   }
 }

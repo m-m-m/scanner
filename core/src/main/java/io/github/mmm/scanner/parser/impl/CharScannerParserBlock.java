@@ -4,12 +4,10 @@ package io.github.mmm.scanner.parser.impl;
 
 import java.util.Objects;
 
-import io.github.mmm.base.text.TextPositionType;
 import io.github.mmm.scanner.CharStreamScanner;
 import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
 import io.github.mmm.scanner.syntax.CharScannerBlockSyntax;
-import io.github.mmm.scanner.syntax.CharScannerIgnoreSyntax;
 import io.github.mmm.scanner.syntax.CharScannerMapperEscape;
 
 /// Implementation of [CharScannerParser] parsing a given [CharScannerBlockSyntax] as a [String] (e.g. for quotation).
@@ -37,13 +35,21 @@ public class CharScannerParserBlock extends AbstractCharScannerParser<String> {
   @Override
   public String doParse(CharStreamScanner scanner) {
 
-    if (!scanner.expect(this.blockSyntax.start())) {
+    boolean ignoreCase = this.blockSyntax.ignoreCase();
+    if (!scanner.expect(this.blockSyntax.start(), ignoreCase)) {
       return null;
     }
-    CharScannerIgnoreSyntax ignore = this.blockSyntax.ignore();
-    ignore(scanner, ignore, TextPositionType.PREFIX);
+    IgnoreState ignoreState = new IgnoreState(this.blockSyntax.ignore());
+    ignoreState.prefix(scanner);
     String end = this.blockSyntax.end();
     int endCp = end.codePointAt(0);
+    int endCpCase = endCp;
+    if (ignoreCase) {
+      endCpCase = Character.toLowerCase(endCp);
+      if (endCpCase == endCp) {
+        endCpCase = Character.toUpperCase(endCp);
+      }
+    }
     CharScannerMapperEscape escapeMapper = this.blockSyntax.escape();
     int escape = -2; // can never clash, invalid unicode
     if (escapeMapper != null) {
@@ -52,9 +58,8 @@ public class CharScannerParserBlock extends AbstractCharScannerParser<String> {
     StringBuilder sb = new StringBuilder();
     while (scanner.hasNext()) {
       int cp = scanner.peek();
-      if ((cp == endCp) && scanner.expect(end) && isEnd(scanner, endCp, sb)) {
-        ignore(scanner, ignore, TextPositionType.SUFFIX);
-        return sb.toString();
+      if (((cp == endCp) || (cp == endCpCase)) && scanner.expect(end, ignoreCase) && isEnd(scanner, endCp, sb)) {
+        break;
       }
       cp = scanner.next(); // won't change cp
       if ((cp == escape) && (escapeMapper != null)) { // pointless null-check just to prevent stupid compiler warning
@@ -63,6 +68,7 @@ public class CharScannerParserBlock extends AbstractCharScannerParser<String> {
         sb.appendCodePoint(cp);
       }
     }
+    ignoreState.suffix(scanner);
     return sb.toString();
   }
 

@@ -2,6 +2,7 @@
  * http://www.apache.org/licenses/LICENSE-2.0 */
 package io.github.mmm.scanner.parser.impl;
 
+import io.github.mmm.base.exception.ObjectMismatchException;
 import io.github.mmm.scanner.CharStreamScanner;
 import io.github.mmm.scanner.parser.AbstractCharScannerParser;
 import io.github.mmm.scanner.parser.CharScannerParser;
@@ -24,6 +25,11 @@ public abstract class AbstractCharScannerParserRange<T> extends AbstractCharScan
   public AbstractCharScannerParserRange(String name, int min, int max) {
 
     super(name);
+    if (min < 0) {
+      throw new IllegalArgumentException("" + min);
+    } else if (min > max) {
+      throw new IllegalArgumentException("min=" + min + " !< max=" + max);
+    }
     this.min = min;
     this.max = max;
   }
@@ -38,6 +44,14 @@ public abstract class AbstractCharScannerParserRange<T> extends AbstractCharScan
   public int getMax() {
 
     return this.max;
+  }
+
+  /// @param size the size to verify against the range from [#getMin()] to [#getMax()].
+  protected void verifyRange(int size) {
+
+    if ((size < this.min) || (size > this.max)) {
+      throw new ObjectMismatchException("size", size, "in range [" + this.min + "," + this.max + "]");
+    }
   }
 
 }

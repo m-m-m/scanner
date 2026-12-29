@@ -70,6 +70,7 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
     this.radixMode = radixMode;
     this.specials = specials;
     this.radix = 10;
+    this.dotPosition = -1;
   }
 
   /// @param delimiters the accepted [delimiter][#special(int)] characters.
@@ -181,12 +182,12 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
   }
 
   /// @return `true` in case decimal numbers with [#dot()] and/or [exponent][#exponent(char, char)] are accepted, `false` otherwise.
-  protected abstract boolean isDecimal();
+  protected abstract boolean isAcceptDecimal();
 
   @Override
   public boolean dot() {
 
-    if (isDecimal()) {
+    if (isAcceptDecimal()) {
       if (this.dotPosition == -1) { // first dot?
         this.dotPosition = this.digitsTotal;
       } else {
@@ -212,7 +213,7 @@ public abstract class CharScannerNumberParserBase implements CharScannerNumberPa
       }
       return true;
     }
-    if (isDecimal()) {
+    if (isAcceptDecimal()) {
       assert (this.exponentSymbol == 0); // method shall be called only once
       this.exponentSymbol = e;
       this.exponentSign = signChar;

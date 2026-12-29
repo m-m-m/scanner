@@ -27,7 +27,7 @@ public class CharScannerParserFlag extends AbstractCharScannerParser<Boolean> {
     if (scanner.expect(this.name, this.ignoreCase)) {
       return Boolean.TRUE;
     }
-    return null;
+    return Boolean.FALSE;
   }
 
 }

@@ -38,7 +38,7 @@ public class CharScannerNumberParserString extends CharScannerNumberParserBase {
   }
 
   @Override
-  protected boolean isDecimal() {
+  protected boolean isAcceptDecimal() {
 
     return this.acceptDecimal;
   }
@@ -117,6 +117,39 @@ public class CharScannerNumberParserString extends CharScannerNumberParserBase {
       return null;
     }
     return this.builder.toString();
+  }
+
+  /// @return the parsed number or `null` if no number was found.
+  public Number asNumber() {
+
+    return asNumber(false);
+  }
+
+  /// @param useDouble - `true` to return [Double] for decimal numbers, `false` to return [BigDecimal].
+  /// @return the parsed number or `null` if no number was found.
+  public Number asNumber(boolean useDouble) {
+
+    if (isEmpty()) {
+      return null;
+    }
+    String string = this.builder.toString();
+    if (this.dotPosition >= 0) {
+      if (useDouble) {
+        return Double.valueOf(string);
+      }
+      return new BigDecimal(string);
+    } else {
+      int len = string.length();
+      if (this.sign != 0) {
+        len--;
+      }
+      if (len <= 10) {
+        return Integer.valueOf(string);
+      } else if (len <= 19) {
+        return Long.valueOf(string);
+      }
+      return new BigInteger(string, this.radix);
+    }
   }
 
 }
